@@ -59,7 +59,7 @@ namespace WebApi
             builder.Services.AddSingleton<IServicioCodigo, ServicioCodigo>();
             builder.Services.AddScoped(typeof(IServicioContacto), typeof(ServicioContacto));
 
-            builder.Services.AddAutoMapper(AppDomain.CurrentDomain.GetAssemblies());
+            builder.Services.AddAutoMapper(_ => { }, AppDomain.CurrentDomain.GetAssemblies());
             builder.Services.AddHttpContextAccessor();
 
             string frontendBaseUrl = (configuration["Frontend:BaseUrl"] ?? "http://localhost:5173").TrimEnd('/');
