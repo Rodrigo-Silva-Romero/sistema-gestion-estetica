@@ -1,12 +1,17 @@
 import React from 'react'
-import { updatePasswordThunk, solicitarCodigoThunk, recuperarPasswordThunk,updateDatosPersonalesThunk } from '../redux/thunks/usuariosThunks';
+import { getPerfilUsuarioThunk, updatePasswordThunk, solicitarCodigoThunk, recuperarPasswordThunk,updateDatosPersonalesThunk } from '../redux/thunks/usuariosThunks';
 import { useSelector, useDispatch } from 'react-redux';
 import { clearSuccessMessage, setError, clearCodeSentSuccessMessage, clearPasswordResetSuccessMessage, setEmailSeleccionado, resetOlvidoPasswordState } from '../redux/slices/usuariosSlice';
 
 export const useUsuarios = () => {
-    const { error, successMessage, email, codeSent, codeSentError, codeSentSuccessMessage, passwordResetError, passwordResetSuccessMessage, emailSeleccionado } = useSelector((state) => state.usuarios);
+    const { error, perfilActual, loadingPerfil, successMessage, codeSent, codeSentError, codeSentSuccessMessage, passwordResetError, passwordResetSuccessMessage, emailSeleccionado } = useSelector((state) => state.usuarios);
     const dispatch = useDispatch();
 
+
+    const obtenerPerfilUsuario = (idUsuario) => {
+        if (!idUsuario) return;
+        dispatch(getPerfilUsuarioThunk(idUsuario));
+    }
 
     const cambiarContrasena = (e) => {
         e.preventDefault();
@@ -110,6 +115,9 @@ export const useUsuarios = () => {
     return {
         successMessage,
         error,
+        perfilActual,
+        loadingPerfil,
+        obtenerPerfilUsuario,
         cambiarContrasena,
         limpiarMensajeExito,
         solicitarCodigo,

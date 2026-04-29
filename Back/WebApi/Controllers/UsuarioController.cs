@@ -1,18 +1,12 @@
 ﻿using Domain.Dto;
-using Domain.Models;
+using Domain.Exceptions;
+using Domain.Dto.FiltrosDto;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using Services.Exceptions;
-using Domain.Exceptions;
-using Services.Interfaces;
-using static System.Runtime.InteropServices.JavaScript.JSType;
-using Domain.Dto.FiltrosDto;
-using Microsoft.IdentityModel.Tokens;
-using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
-using System.Text;
-using Domain;
-using Services.Services;
+using Services.Exceptions;
+using Services.Interfaces;
+using Microsoft.Extensions.Configuration;
 
 namespace WebApi.Controllers
 
@@ -22,12 +16,12 @@ namespace WebApi.Controllers
     public class UsuarioController : Controller
     {
         private readonly IServicioUsuario _servicioUsuario;
-        private readonly IServicioEmail _servicioEmail;
+        private readonly IConfiguration _configuration;
 
-        public UsuarioController(IServicioUsuario servicioUsuario, IServicioEmail servicioEmail)
+        public UsuarioController(IServicioUsuario servicioUsuario, IConfiguration configuration)
         {
             _servicioUsuario = servicioUsuario;
-            _servicioEmail=servicioEmail;
+            _configuration = configuration;
         }
 
 
@@ -41,7 +35,7 @@ namespace WebApi.Controllers
         {
             try
             {
-                var nuevo = _servicioUsuario.Add(dto); // método específico
+                _servicioUsuario.Add(dto);
                 return Ok("Registro realizado con exito");
             }
             catch (ExisteException e)
@@ -66,8 +60,16 @@ namespace WebApi.Controllers
             try
             {
                 dto.Validar();
-                string email = User.Claims.FirstOrDefault(c => c.Type == ClaimTypes.Email)?.Value;
-               // Console.WriteLine("EMAIL DEL USUARIO AUTENTICADO: " + email);
+                string? email = ObtenerEmailAutenticado();
+                if (string.IsNullOrWhiteSpace(email))
+                {
+                    return Unauthorized("No se pudo identificar al usuario autenticado.");
+                }
+                if (EsUsuarioDemo(email))
+                {
+                    return StatusCode(StatusCodes.Status403Forbidden, "La cuenta demo no permite cambiar la contraseña.");
+                }
+
                 _servicioUsuario.CambiarPasswordPerfil(email, dto.PasswordActual, dto.NuevaPassword);
                 return Ok("Contraseña actualizada correctamente.");
             }
@@ -222,6 +224,12 @@ namespace WebApi.Controllers
         {
             try
             {
+                string? idClaim = User.Claims.FirstOrDefault(c => c.Type == ClaimTypes.NameIdentifier)?.Value;
+                bool esAdmin = User.IsInRole("Administrador");
+                if (!esAdmin && (!int.TryParse(idClaim, out int usuarioActualId) || usuarioActualId != id))
+                {
+                    return Forbid();
+                }
 
                 UsuarioDto usuarioDto = _servicioUsuario.GetById(id);
                 return Ok(usuarioDto);
@@ -251,7 +259,7 @@ namespace WebApi.Controllers
                     totalItems = total
                 });
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 return StatusCode(500, "Error interno del servidor");
             }
@@ -266,7 +274,15 @@ namespace WebApi.Controllers
         {
             try
             {
-                string email = User.Claims.FirstOrDefault(c => c.Type == ClaimTypes.Email)?.Value;
+                string? email = ObtenerEmailAutenticado();
+                if (string.IsNullOrWhiteSpace(email))
+                {
+                    return Unauthorized("No se pudo identificar al usuario autenticado.");
+                }
+                if (EsUsuarioDemo(email))
+                {
+                    return StatusCode(StatusCodes.Status403Forbidden, "La cuenta demo no permite modificar datos personales.");
+                }
 
                 UsuarioDto actualizado =  _servicioUsuario.CambiarDatosPersonalesAsync(email, dto);
                 return Ok(actualizado);
@@ -279,6 +295,18 @@ namespace WebApi.Controllers
             {
                 return NotFound(ne.Message);
             }
+        }
+
+        private string? ObtenerEmailAutenticado()
+        {
+            return User.Claims.FirstOrDefault(c => c.Type == ClaimTypes.Email)?.Value;
+        }
+
+        private bool EsUsuarioDemo(string email)
+        {
+            bool claimDemo = User.Claims.Any(c => c.Type == "is_demo" && c.Value.Equals("true", StringComparison.OrdinalIgnoreCase));
+            string demoEmail = _configuration["Demo:GoogleEmail"] ?? "google.demo@gmail.com";
+            return claimDemo || email.Equals(demoEmail, StringComparison.OrdinalIgnoreCase);
         }
 
 

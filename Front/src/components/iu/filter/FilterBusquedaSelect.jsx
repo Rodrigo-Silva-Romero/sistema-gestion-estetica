@@ -5,7 +5,12 @@ import { InputDateFinal } from '../inputs/InputDateFinal'
 import { ButtonSubmit } from '../buttons/ButtonSubmit'
 
 
-export const FilterBusquedaSelect = ({ actionOnSubmit, label1, label2, name1, name2, options, defaultValueSelect }) => {
+export const FilterBusquedaSelect = ({ actionOnSubmit, onReset, label1, label2, name1, name2, options, defaultValueSelect }) => {
+    const handleReset = (e) => {
+        e.currentTarget.form.reset();
+        onReset?.();
+    };
+
     return (
         <div className='container_filter_busqueda'>
 
@@ -20,6 +25,13 @@ export const FilterBusquedaSelect = ({ actionOnSubmit, label1, label2, name1, na
                         <div className='div_space'></div>
                         <ButtonSubmit value={"Buscar"} btn_variant={"btn_secondary"} width_btn="btn_big" />
                     </div>
+
+                    {onReset && (
+                        <div className="form_group">
+                            <div className='div_space'></div>
+                            <button type="button" className="btn_base btn_tertiary btn_big" onClick={handleReset}>Ver todos</button>
+                        </div>
+                    )}
                 </div>
 
             </form>

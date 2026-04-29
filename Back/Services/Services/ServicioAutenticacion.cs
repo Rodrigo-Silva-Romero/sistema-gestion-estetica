@@ -1,26 +1,17 @@
-﻿using AutoMapper;
-using DataAcces.Repositories;
+using AutoMapper;
 using DataAccess.Interfaces;
 using Domain.Dto;
-using Domain.Dto.FiltrosDto;
+using Domain.Exceptions;
 using Domain.Models;
 using Google.Apis.Auth;
-using Microsoft.AspNetCore.Authentication;
-using Microsoft.AspNetCore.Authentication.Cookies;
-using Microsoft.AspNetCore.Http;
-using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Configuration;
 using Microsoft.IdentityModel.Tokens;
 using Services.Exceptions;
 using Services.Interfaces;
-using Services.Interfaces.CRUD;
-using System;
-using System.Collections.Generic;
+using Services.Security;
 using System.IdentityModel.Tokens.Jwt;
-using System.Linq;
 using System.Security.Claims;
 using System.Text;
-using System.Threading.Tasks;
 
 namespace Services.Services
 {
@@ -29,50 +20,55 @@ namespace Services.Services
         private readonly IRepositorioUsuario _repositorioUsuario;
         private readonly IMapper _mapper;
         private readonly IConfiguration _configuration;
-        private readonly IHttpContextAccessor _httpContextAccessor;
         private readonly IServicioUsuario _servicioUsuario;
-        public ServicioAutenticacion(IRepositorioUsuario repositorioUsuario, IMapper mapper, IConfiguration configuration, IHttpContextAccessor httpContextAccessor, IServicioUsuario servicioUsuario)
+
+        public ServicioAutenticacion(
+            IRepositorioUsuario repositorioUsuario,
+            IMapper mapper,
+            IConfiguration configuration,
+            IServicioUsuario servicioUsuario)
         {
             _repositorioUsuario = repositorioUsuario;
             _mapper = mapper;
             _configuration = configuration;
-            _httpContextAccessor = httpContextAccessor;
             _servicioUsuario = servicioUsuario;
         }
 
-
         public UsuarioDto? Login(string email, string password)
         {
-            Usuario? usuario = _repositorioUsuario.Login(email, password);
+            Usuario? usuario = _repositorioUsuario.ObtenerPorEmail(email);
 
-            if (usuario == null)
+            if (usuario == null || !PasswordManager.VerifyPassword(usuario.Password, password))
             {
-                throw new NoExisteException("Las Credenciales no son validas");
+                throw new NoExisteException("Las credenciales no son válidas.");
             }
 
-            if (usuario is Administrador admin)
-                return _mapper.Map<AdministradorDto>(admin);
-            else if (usuario is Cliente cliente)
-                return _mapper.Map<ClienteDto>(cliente);
-            else
-                throw new NoExisteException("Tipo de usuario desconocido");
+            if (PasswordManager.IsLegacyPlainText(usuario.Password))
+            {
+                usuario.Password = PasswordManager.HashPassword(password);
+                _repositorioUsuario.Update(usuario);
+            }
+
+            return MapearUsuario(usuario);
         }
 
-
-        public string GenerarTokenJwt(string emailUsuario, string nombreUsuario, string rol, int id)
-
+        public string GenerarTokenJwt(string emailUsuario, string nombreUsuario, string rol, int id, bool esDemo = false)
         {
+            string claveSecreta = _configuration["ClaveSecreta:Clave"]
+                ?? throw new InvalidOperationException("No se configuró la clave secreta JWT.");
 
-            var claveSecreta = _configuration["ClaveSecreta:Clave"];
-            var claims = new[]
+            var claims = new List<Claim>
             {
-                new Claim(ClaimTypes.NameIdentifier,id.ToString()),
-                new Claim(ClaimTypes.Email,emailUsuario),
-                new Claim(ClaimTypes.Name,nombreUsuario),
-                new Claim(ClaimTypes.Role, rol),
-
-
+                new Claim(ClaimTypes.NameIdentifier, id.ToString()),
+                new Claim(ClaimTypes.Email, emailUsuario),
+                new Claim(ClaimTypes.Name, nombreUsuario),
+                new Claim(ClaimTypes.Role, rol)
             };
+
+            if (esDemo)
+            {
+                claims.Add(new Claim("is_demo", "true"));
+            }
 
             var clave = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(claveSecreta));
 
@@ -81,40 +77,77 @@ namespace Services.Services
                 audience: "https://servidor_protegido",
                 claims: claims,
                 expires: DateTime.UtcNow.AddMinutes(30),
-                signingCredentials: new SigningCredentials(clave, SecurityAlgorithms.HmacSha256)
-            );
+                signingCredentials: new SigningCredentials(clave, SecurityAlgorithms.HmacSha256));
 
-            string tokenString = new JwtSecurityTokenHandler().WriteToken(token);
-
-            return tokenString;
+            return new JwtSecurityTokenHandler().WriteToken(token);
         }
-
-
 
         public async Task<(UsuarioDto usuario, string tokenJwt)> GoogleLoginAsync(string idToken)
         {
-            // Validar el token ID de Google recibido desde el frontend
-            var payload = await GoogleJsonWebSignature.ValidateAsync(idToken);
-            string email = payload.Email;
+            string clientId = _configuration["Google:ClientId"] ?? string.Empty;
+            bool realGoogleEnabled = _configuration.GetValue<bool>("Features:EnableRealGoogleAuth");
 
-            var usuarioEncontrado = _servicioUsuario.ObtenerPorEmail(email);
-
-            string nombreApellido = payload.Name;
-            string[] partes = nombreApellido.Split(' '); // Divide el texto por espacio
-
-            string nombre = partes[0];
-            string apellido = partes.Length > 1 ? partes[1] : "";
-
-            if (usuarioEncontrado == null)
+            if (!realGoogleEnabled || string.IsNullOrWhiteSpace(clientId))
             {
-                ClienteGoogleDto nuevoCliente = new ClienteGoogleDto(email, nombre, apellido);
-                usuarioEncontrado = _servicioUsuario.Add(nuevoCliente);
+                throw new DatoIncorrectoException("Google Auth no está configurado en este entorno.");
             }
 
-            string tokenJwt = GenerarTokenJwt(usuarioEncontrado.Email, usuarioEncontrado.Nombre, usuarioEncontrado.TipoUsuario.ToString(), usuarioEncontrado.Id);
+            var validationSettings = new GoogleJsonWebSignature.ValidationSettings
+            {
+                Audience = new[] { clientId }
+            };
 
-            return (usuarioEncontrado, tokenJwt);
+            var payload = await GoogleJsonWebSignature.ValidateAsync(idToken, validationSettings);
+            UsuarioDto usuario = ObtenerOCrearClienteGoogle(payload.Email, payload.Name);
+            string tokenJwt = GenerarTokenJwt(usuario.Email, usuario.Nombre, usuario.TipoUsuario.ToString(), usuario.Id);
+
+            return (usuario, tokenJwt);
         }
 
+        public Task<(UsuarioDto usuario, string tokenJwt)> GoogleDemoLoginAsync()
+        {
+            if (!_configuration.GetValue<bool>("Features:EnableDemoGoogleAuth"))
+            {
+                throw new DatoIncorrectoException("El login demo de Google no está habilitado.");
+            }
+
+            string demoEmail = _configuration["Demo:GoogleEmail"] ?? "google.demo@gmail.com";
+            UsuarioDto usuario = _servicioUsuario.ObtenerPorEmail(demoEmail)
+                ?? _servicioUsuario.Add(new ClienteGoogleDto(demoEmail, "Google", "Demo"));
+
+            string tokenJwt = GenerarTokenJwt(usuario.Email, usuario.Nombre, usuario.TipoUsuario.ToString(), usuario.Id, esDemo: true);
+            return Task.FromResult((usuario, tokenJwt));
+        }
+
+        private UsuarioDto ObtenerOCrearClienteGoogle(string email, string nombreCompleto)
+        {
+            UsuarioDto? usuarioEncontrado = _servicioUsuario.ObtenerPorEmail(email);
+
+            if (usuarioEncontrado != null)
+            {
+                return usuarioEncontrado;
+            }
+
+            string[] partes = nombreCompleto.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+            string nombre = partes.FirstOrDefault() ?? "Google";
+            string apellido = partes.Skip(1).FirstOrDefault() ?? "User";
+
+            return _servicioUsuario.Add(new ClienteGoogleDto(email, nombre, apellido));
+        }
+
+        private UsuarioDto MapearUsuario(Usuario usuario)
+        {
+            if (usuario is Administrador admin)
+            {
+                return _mapper.Map<AdministradorDto>(admin);
+            }
+
+            if (usuario is Cliente cliente)
+            {
+                return _mapper.Map<ClienteDto>(cliente);
+            }
+
+            throw new NoExisteException("Tipo de usuario desconocido.");
+        }
     }
 }

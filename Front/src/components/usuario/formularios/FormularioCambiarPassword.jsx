@@ -17,7 +17,7 @@ export const FormularioCambiarPassword = ({ modificarContrasena, formRef, error 
 
                 <InputForm tipo={"password"} id={"newPassword"} labelDescription={"Nueva contraseña:"} name={"newPassword"} placeholder={"Ingrese la nueva contraseña"} esRequerido={true} />
 
-                <InputForm tipo={"password"} id={"passwordRepeat"} labelDescription={"Repita la contraseña:"} name={"passwordRepeat"} placeholder={"ingrese nuevamente la nueva contraseña"} esRequerido={true} />
+                <InputForm tipo={"password"} id={"passwordRepeat"} labelDescription={"Repita la contraseña:"} name={"passwordRepeat"} placeholder={"Ingrese nuevamente la nueva contraseña"} esRequerido={true} />
 
                 <div className="mensaje_requisitos_password">
                     <InfoBox>

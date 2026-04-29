@@ -81,7 +81,35 @@ export async function loginConGoogle(IdToken) {
             message: customMessage,
         };
     }
-    console.log("respuesta de peticion", response);
+    return await response.json();
+}
+
+export async function loginConGoogleDemo() {
+    const response = await fetch(`${urlBase}api/Autenticacion/GoogleDemoLogin`, {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+        },
+    });
+
+    if (!response.ok) {
+        let customMessage = "Servidor fuera de servicio";
+
+        switch (response.status) {
+            case 401:
+                customMessage = await response.text();
+                break;
+            case 422:
+                customMessage = await response.text();
+                break;
+        }
+
+        throw {
+            status: response.status,
+            message: customMessage,
+        };
+    }
+
     return await response.json();
 }
 

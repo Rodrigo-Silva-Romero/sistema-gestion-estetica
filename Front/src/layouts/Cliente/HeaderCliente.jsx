@@ -2,14 +2,23 @@ import logo from '../../assets/logo/Logo.png'
 import { NavLink } from 'react-router-dom';
 import '../header.css'
 import { useState, useEffect } from "react";
+import { useAuth } from '../../hooks/useAuth';
 
 
-export const HeaderCliente = ({ idUsuario, cerrarSesion }) => {
+export const HeaderCliente = ({ idUsuario, perfil, cerrarSesion }) => {
+  const { usuario } = useAuth();
   const [menuOpen, setMenuOpen] = useState(false);
   const [subMenuOpen, setSubMenuOpen] = useState(false);
+  const nombreCuenta = [perfil?.nombre, perfil?.apellido].filter(Boolean).join(' ');
+  const emailCuenta = perfil?.email || '';
+  const esDemo = usuario?.isDemo === true || emailCuenta.toLowerCase() === 'google.demo@gmail.com';
 
   const handleMenu = () => {
     setMenuOpen(!menuOpen);
+  };
+
+  const handleSubMenuToggle = () => {
+    setSubMenuOpen(!subMenuOpen);
   };
 
   useEffect(() => {
@@ -50,7 +59,7 @@ export const HeaderCliente = ({ idUsuario, cerrarSesion }) => {
         </div>
 
         <button className="menu-toggle" onClick={handleMenu}>
-          <i class="fa-solid fa-bars"></i>
+          <i className="fa-solid fa-bars"></i>
         </button>
 
         <nav className={`nav_container ${menuOpen ? "active" : ""}`}>
@@ -79,23 +88,29 @@ export const HeaderCliente = ({ idUsuario, cerrarSesion }) => {
 
             <li className='item_container submenu-item'>
 
-              <NavLink className='item' to="/cliente/inicio" onClick={(e) => {
-                if (window.innerWidth <= 768) {
-                  e.preventDefault(); // evita navegar en mobile
-                  setSubMenuOpen(!subMenuOpen);
-                }
-              }}>
-                <i className="logo_user_nav fa-regular fa-circle-user"></i>
-              </NavLink>
+              <button type="button" className='item submenu-trigger' onClick={handleSubMenuToggle}>
+                <span className="user_nav_summary">
+                  <i className="logo_user_nav fa-regular fa-circle-user"></i>
+                  {nombreCuenta && <span className="user_nav_name">{nombreCuenta}</span>}
+                </span>
+              </button>
 
                
                 <ul className={`container_subMenu ${subMenuOpen ? "open-mobile" : ""}`}>
-                  <li className='item_subMenu'>
-                    <NavLink to={`/cliente/datos-personales/${idUsuario}`} onClick={handleLinkClick }>Datos personales</NavLink>
+                  <li className='item_subMenu user_submenu_identity'>
+                    <span className='user_submenu_name'>{nombreCuenta || "Cuenta cliente"}</span>
+                    {emailCuenta && <span className='user_submenu_email'>{emailCuenta}</span>}
                   </li>
-                  <li className='item_subMenu'>
-                    <NavLink to={`/cliente/cambiar-password/${idUsuario}`} onClick={handleLinkClick }>Cambiar contraseña</NavLink>
-                  </li>
+                  {!esDemo && (
+                    <li className='item_subMenu'>
+                      <NavLink to={`/cliente/datos-personales/${idUsuario}`} onClick={handleLinkClick }>Datos personales</NavLink>
+                    </li>
+                  )}
+                  {!esDemo && (
+                    <li className='item_subMenu'>
+                      <NavLink to={`/cliente/cambiar-password/${idUsuario}`} onClick={handleLinkClick }>Cambiar contraseña</NavLink>
+                    </li>
+                  )}
                   <li className='item_subMenu'>
                     <button onClick={cerrarSesionUsuario}>Cerrar sesión</button>
                   </li>

@@ -1,10 +1,7 @@
 import { urlBaseService } from "./urlBaseService";
-const {urlBase} = urlBaseService();
-
+const { urlBase } = urlBaseService();
 
 export async function solicitarPagoMercadoPago(datosPago) {
-    console.log("solicitud de pago, datos: ",datosPago)
-
   const response = await fetch(`${urlBase}api/Pago/preferencias`, {
     method: 'POST',
     headers: {
@@ -17,9 +14,8 @@ export async function solicitarPagoMercadoPago(datosPago) {
     let customMessage = "Servidor fuera de servicio";
 
     switch (response.status) {
+      case 404:
       case 409:
-        customMessage = await response.text();
-        break;
       case 422:
         customMessage = await response.text();
         break;
@@ -34,9 +30,35 @@ export async function solicitarPagoMercadoPago(datosPago) {
   return await response.json();
 }
 
+export async function confirmarRetornoPago(datosRetorno) {
+  const response = await fetch(`${urlBase}api/Pago/confirmar-retorno`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify(datosRetorno),
+  });
 
-export async function configurarModoDePago(modo,token) {
+  if (!response.ok) {
+    let customMessage = "No se pudo confirmar el pago.";
 
+    switch (response.status) {
+      case 404:
+      case 422:
+        customMessage = await response.text();
+        break;
+    }
+
+    throw {
+      status: response.status,
+      message: customMessage,
+    };
+  }
+
+  return await response.json();
+}
+
+export async function configurarModoDePago(modo, token) {
   const response = await fetch(`${urlBase}api/ModoDePago/CambiarModo`, {
     method: 'POST',
     headers: {
@@ -64,9 +86,7 @@ export async function configurarModoDePago(modo,token) {
   return await response.json();
 }
 
-
 export async function getModoDePago() {
-
   const response = await fetch(`${urlBase}api/ModoDePago/ObtenerModo`);
 
   if (!response.ok) {

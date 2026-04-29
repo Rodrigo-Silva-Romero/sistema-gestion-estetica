@@ -26,7 +26,7 @@ namespace Domain.Dto
 
         public void Validar()
         {
-            if (TipoDePago == null)
+            if (!System.Enum.IsDefined(typeof(TiposDePago), TipoDePago))
             {
                 throw new DatoIncorrectoException("Debe haber un tipo de pago");
             }

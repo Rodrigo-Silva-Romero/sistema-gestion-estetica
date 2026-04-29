@@ -10,10 +10,8 @@ namespace Services.Interfaces
     public interface IServicioAutenticacion
     {
         public UsuarioDto? Login(string email, string password);
-        public string GenerarTokenJwt(string emailUsuario, string nombreUsuario, string rol, int id);
-        // Task GenerarCookieDeAutenticacion(UsuarioDto usuario);
-
+        public string GenerarTokenJwt(string emailUsuario, string nombreUsuario, string rol, int id, bool esDemo = false);
         public Task<(UsuarioDto usuario, string tokenJwt)> GoogleLoginAsync(string idToken);
-
+        public Task<(UsuarioDto usuario, string tokenJwt)> GoogleDemoLoginAsync();
     }
 }

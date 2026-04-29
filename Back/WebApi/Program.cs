@@ -1,24 +1,18 @@
-
 using DataAcces.Interfaces;
 using DataAcces.Interfaces.CRUD;
 using DataAcces.Repositories;
+using DataAccess.Interfaces;
+using Domain.Models;
+using Hangfire;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.EntityFrameworkCore;
-using System.Text;
-using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.IdentityModel.Tokens;
-using DataAccess.Interfaces;
-using Services.Services;
-using Services.Interfaces;
-using Domain.Models;
 using Microsoft.OpenApi.Models;
-using MercadoPago.Config;
-using Hangfire;
-using System.Security.Claims;
-
-
-
-
+using Services.Interfaces;
+using Services.Services;
+using System.Text;
+using WebApi.Infrastructure;
 
 namespace WebApi
 {
@@ -27,21 +21,18 @@ namespace WebApi
         public static void Main(string[] args)
         {
             var builder = WebApplication.CreateBuilder(args);
+            var configuration = builder.Configuration;
+            string connectionString = configuration.GetConnectionString("DefaultConnection")
+                ?? configuration.GetConnectionString("StringConection")
+                ?? throw new InvalidOperationException("No se encontró la connection string configurada.");
 
-
-            MercadoPago.Config.MercadoPagoConfig.AccessToken =
-                builder.Configuration["MercadoPago:AccessToken"];
-
-
-            //inyecta el Contexto
-            builder.Services.AddDbContext<DbContext, Contexto>(options =>
+            builder.Services.AddDbContext<Contexto>(options =>
             {
-                options.UseSqlServer(builder.Configuration.GetConnectionString("StringConection"),
-                b => b.MigrationsAssembly("WebApi"));
+                options.UseSqlServer(connectionString, sql => sql.MigrationsAssembly("WebApi"));
             });
 
+            builder.Services.AddScoped<DbContext>(serviceProvider => serviceProvider.GetRequiredService<Contexto>());
 
-            //inyecta los repositorios
             builder.Services.AddScoped(typeof(IRepositorioServicio), typeof(RepositorioServicio));
             builder.Services.AddScoped(typeof(IServicioServicio), typeof(ServicioServicio));
             builder.Services.AddScoped(typeof(IRepositorioUsuario), typeof(RepositorioUsuario));
@@ -52,88 +43,80 @@ namespace WebApi
             builder.Services.AddScoped(typeof(IRepositorioEgreso), typeof(RepositorioEgreso));
             builder.Services.AddScoped(typeof(IServicioEgreso), typeof(ServicioEgreso));
             builder.Services.AddScoped(typeof(IServicioEstadistica), typeof(ServicioEstadstica));
-
             builder.Services.AddScoped(typeof(IServicioPublicacion), typeof(ServicioPublicacion));
             builder.Services.AddScoped(typeof(IRepositorioPublicacion), typeof(RepositorioPublicacion));
-
-
             builder.Services.AddScoped(typeof(IServicioGiftCard), typeof(ServicioGiftCard));
-
             builder.Services.AddScoped(typeof(IServicioPago), typeof(ServicioPago));
             builder.Services.AddScoped(typeof(IRepositorioPago), typeof(RepositorioPago));
-
+            builder.Services.AddScoped(typeof(IRepositorioReservaPendientePago), typeof(RepositorioReservaPendientePago));
             builder.Services.AddScoped(typeof(IServicioModoDePago), typeof(ServicioModoDePago));
             builder.Services.AddScoped(typeof(IRepositorioModoDePago), typeof(RepositorioModoDePago));
-
-
-            //Aca agregamos la configuración CORS
-            builder.Services.AddCors(options =>
-            {
-                options.AddPolicy("PermitirFrontendLocalhost", policy =>
-                {
-                    policy.WithOrigins("http://localhost:5173", "https://icy-glacier-0d421d610.1.azurestaticapps.net")
-                          .AllowAnyHeader()
-                          .AllowAnyMethod()
-                          .AllowCredentials();
-                });
-            });
             builder.Services.AddScoped(typeof(IRepositorioReserva), typeof(RepositorioReserva));
             builder.Services.AddScoped(typeof(IServicioReserva), typeof(ServicioReserva));
-
             builder.Services.AddScoped(typeof(IRepositorioDiaNoLaborable), typeof(RepositorioDiaNoLaborable));
             builder.Services.AddScoped(typeof(IServicioDiaNoLaborable), typeof(ServicioDiaNoLaborable));
-
             builder.Services.AddScoped(typeof(IServicioEmail), typeof(ServicioEmail));
             builder.Services.AddSingleton<IServicioCodigo, ServicioCodigo>();
             builder.Services.AddScoped(typeof(IServicioContacto), typeof(ServicioContacto));
 
-
-            // Add services to the container.
-
             builder.Services.AddAutoMapper(AppDomain.CurrentDomain.GetAssemblies());
+            builder.Services.AddHttpContextAccessor();
 
+            string frontendBaseUrl = (configuration["Frontend:BaseUrl"] ?? "http://localhost:5173").TrimEnd('/');
+            string[] corsOrigins =
+            {
+                frontendBaseUrl,
+                "http://localhost:5173"
+            };
 
+            builder.Services.AddCors(options =>
+            {
+                options.AddPolicy("PermitirFrontendLocal", policy =>
+                {
+                    policy.WithOrigins(corsOrigins.Distinct().ToArray())
+                        .AllowAnyHeader()
+                        .AllowAnyMethod()
+                        .AllowCredentials();
+                });
+            });
 
-            // Configurar la autenticación JWT
-            var claveSecreta = builder.Configuration.GetValue<string>("ClaveSecreta:Clave");
-
-            var claveBytes = Encoding.UTF8.GetBytes(claveSecreta);
+            string claveSecreta = configuration.GetValue<string>("ClaveSecreta:Clave")
+                ?? throw new InvalidOperationException("No se configuró la clave secreta JWT.");
+            byte[] claveBytes = Encoding.UTF8.GetBytes(claveSecreta);
 
             builder.Services.AddAuthentication(options =>
             {
                 options.DefaultAuthenticateScheme = JwtBearerDefaults.AuthenticationScheme;
                 options.DefaultChallengeScheme = JwtBearerDefaults.AuthenticationScheme;
             })
-                .AddJwtBearer(options =>
-                 {
-                     options.TokenValidationParameters = new TokenValidationParameters
-                     {
-                         ValidateIssuerSigningKey = true,
-                         IssuerSigningKey = new SymmetricSecurityKey(claveBytes),
-                         ValidateIssuer = true,
-                         ValidateLifetime = true,
-                         ValidIssuer = "https://servidor_seguridad",
-                         ValidateAudience = true,
-                         ValidAudience = "https://servidor_protegido",
-                         RoleClaimType = "http://schemas.microsoft.com/ws/2008/06/identity/claims/role",
-                         ClockSkew = TimeSpan.Zero
-                     };
-
-                 });
-
-
-
-
-
-            // hangfire
-            builder.Services.AddHangfire(config =>
+            .AddJwtBearer(options =>
             {
-                config.UseSqlServerStorage(builder.Configuration.GetConnectionString("StringConection"));
+                options.TokenValidationParameters = new TokenValidationParameters
+                {
+                    ValidateIssuerSigningKey = true,
+                    IssuerSigningKey = new SymmetricSecurityKey(claveBytes),
+                    ValidateIssuer = true,
+                    ValidateLifetime = true,
+                    ValidIssuer = "https://servidor_seguridad",
+                    ValidateAudience = true,
+                    ValidAudience = "https://servidor_protegido",
+                    RoleClaimType = "http://schemas.microsoft.com/ws/2008/06/identity/claims/role",
+                    ClockSkew = TimeSpan.Zero
+                };
             });
 
-            builder.Services.AddHangfireServer(); // <- Muy importante, este corre los workers
+            bool enableHangfire = configuration.GetValue<bool>("Features:EnableHangfire");
 
-            // Configurar la autorización
+            if (enableHangfire)
+            {
+                builder.Services.AddHangfire(config =>
+                {
+                    config.UseSqlServerStorage(connectionString);
+                });
+
+                builder.Services.AddHangfireServer();
+            }
+
             builder.Services.AddAuthorization(options =>
             {
                 options.DefaultPolicy = new AuthorizationPolicyBuilder()
@@ -141,83 +124,78 @@ namespace WebApi
                     .Build();
             });
 
-            builder.Services.AddHttpContextAccessor();
-
-
-            //conf de autorizacion
-            builder.Services.AddSwaggerGen(c =>
+            builder.Services.AddControllers();
+            builder.Services.AddEndpointsApiExplorer();
+            builder.Services.AddSwaggerGen(options =>
             {
-                c.SwaggerDoc("v1", new() { Title = "Mi API", Version = "v1" });
-
-                // Configuración para JWT Bearer
-                c.AddSecurityDefinition("Bearer", new Microsoft.OpenApi.Models.OpenApiSecurityScheme
+                options.SwaggerDoc("v1", new OpenApiInfo
                 {
-                    Name = "Authorization",
-                    Type = Microsoft.OpenApi.Models.SecuritySchemeType.ApiKey,
-                    Scheme = "Bearer",
-                    BearerFormat = "JWT",
-                    In = Microsoft.OpenApi.Models.ParameterLocation.Header,
-                    Description = "Ingrese el token JWT como: Bearer {su_token}"
+                    Title = "CTV WAPA API",
+                    Version = "v1"
                 });
 
-                c.AddSecurityRequirement(new Microsoft.OpenApi.Models.OpenApiSecurityRequirement
-    {
-        {
-            new Microsoft.OpenApi.Models.OpenApiSecurityScheme
-            {
-                Reference = new Microsoft.OpenApi.Models.OpenApiReference
+                options.AddSecurityDefinition("Bearer", new OpenApiSecurityScheme
                 {
-                    Type = Microsoft.OpenApi.Models.ReferenceType.SecurityScheme,
-                    Id = "Bearer"
-                }
-            },
-            Array.Empty<string>()
-        }
-    });
+                    Name = "Authorization",
+                    Type = SecuritySchemeType.ApiKey,
+                    Scheme = "Bearer",
+                    BearerFormat = "JWT",
+                    In = ParameterLocation.Header,
+                    Description = "Ingresá el token JWT como: Bearer {token}"
+                });
+
+                options.AddSecurityRequirement(new OpenApiSecurityRequirement
+                {
+                    {
+                        new OpenApiSecurityScheme
+                        {
+                            Reference = new OpenApiReference
+                            {
+                                Type = ReferenceType.SecurityScheme,
+                                Id = "Bearer"
+                            }
+                        },
+                        Array.Empty<string>()
+                    }
+                });
             });
-            //mercado pago
-            MercadoPagoConfig.AccessToken = builder.Configuration["MercadoPago:AccessToken"];
-            //email
-            builder.Services.AddScoped<IServicioEmail, ServicioEmail>();
 
-
-            builder.Services.AddControllers();
-            // Learn more about configuring Swagger/OpenAPI at https://aka.ms/aspnetcore/swashbuckle
-            builder.Services.AddEndpointsApiExplorer();
-            builder.Services.AddSwaggerGen();
+            string? mercadoPagoToken = configuration["MercadoPago:AccessToken"];
+            if (!string.IsNullOrWhiteSpace(mercadoPagoToken))
+            {
+                MercadoPago.Config.MercadoPagoConfig.AccessToken = mercadoPagoToken;
+            }
 
             var app = builder.Build();
 
-            // Configure the HTTP request pipeline.
-            // if (app.Environment.IsDevelopment())
-            //  {
+            using (IServiceScope scope = app.Services.CreateScope())
+            {
+                Contexto contexto = scope.ServiceProvider.GetRequiredService<Contexto>();
+                contexto.Database.Migrate();
+
+                if (configuration.GetValue<bool>("Features:SeedDemoData"))
+                {
+                    DemoDataSeeder.Seed(contexto, configuration);
+                }
+            }
+
             app.UseSwagger();
             app.UseSwaggerUI();
-            //  }
 
             app.UseHttpsRedirection();
-            //hangfire
-            app.UseHangfireDashboard();
-
-
+            app.UseStaticFiles();
             app.UseRouting();
-            // Aca aplicamos el middleware CORS
-            app.UseCors("PermitirFrontendLocalhost");
-
-            // autorization y authentication
+            app.UseCors("PermitirFrontendLocal");
             app.UseAuthentication();
             app.UseAuthorization();
 
+            if (enableHangfire)
+            {
+                app.UseHangfireDashboard();
+            }
 
             app.MapControllers();
-            //PULBI
-            app.UseStaticFiles();
-            app.UseStaticFiles();
-
             app.Run();
-
-
-
         }
     }
 }

@@ -1,9 +1,7 @@
-import React from 'react'
+import { appConfig } from '../config/appConfig';
 
 export const urlBaseService = () => {
-    const urlAzure = "https://apictvwapa.azurewebsites.net/"
-    const urlLocal = "http://localhost:5164/"
-    const urlBase = urlAzure;
+    const urlBase = appConfig.apiUrl.endsWith("/") ? appConfig.apiUrl : `${appConfig.apiUrl}/`;
     return {
         urlBase,
     }

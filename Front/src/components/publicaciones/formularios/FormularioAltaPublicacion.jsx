@@ -21,7 +21,7 @@ export const FormularioAltaPublicacion = ({ onSubmit, formRef, error }) => {
 
             <form ref={formRef} onSubmit={onSubmit}>
 
-                <InputForm tipo={"text"} id={"titulo"} labelDescription={"Titulo:"} name={"titulo"} placeholder={"Ingrese el titulo de la  publicación"} esRequerido={true} />
+                <InputForm tipo={"text"} id={"titulo"} labelDescription={"Título:"} name={"titulo"} placeholder={"Ingrese el título de la publicación"} esRequerido={true} />
 
                 <SelectForm id={"categoria"} labelDescription={"Categoría:"} name={"categoria"} options={categorias} defaultValue={"Seleccione una categoría"} />
 

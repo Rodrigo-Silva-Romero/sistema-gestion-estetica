@@ -8,8 +8,8 @@ import { ButtonModal } from '../../iu/buttons/ButtonModal';
 export const ModalConfigPago = ({ cerrarModal, modificarFormaDePago, formaDePago }) => {
 
     const opcionesConfig = [
-        { name: "Pago al finalizar", value: 0 },
-        { name: "Pago anticipado", value: 1 },
+        { name: "Pago anticipado", value: 0 },
+        { name: "Pago al finalizar", value: 1 },
     ];
 
     return (
@@ -19,13 +19,29 @@ export const ModalConfigPago = ({ cerrarModal, modificarFormaDePago, formaDePago
                 <div className='container_info_modal'>
                     <p className='titel_modal'>Configuración de pago</p>
 
-                    <p>Estado actual: {formaDePago === 1 ? "Pago anticipado" : "Pago al finalizar"}</p>
+                    <p>
+                        Estado actual: {
+                            formaDePago === 0
+                                ? "Pago anticipado"
+                                : formaDePago === 1
+                                    ? "Pago al finalizar"
+                                    : "Cargando configuración"
+                        }
+                    </p>
                 </div>
 
                 <form onSubmit={modificarFormaDePago}>
 
                     <div className='input_forma_pago'>
-                        <SelectForm id={"formaDePago"} labelDescription={"Forma de pago:"} name={"formaDePago"} options={opcionesConfig} defaultValue={"Seleccione la forma de pago"} />
+                        <SelectForm
+                            id={"formaDePago"}
+                            labelDescription={"Forma de pago:"}
+                            name={"formaDePago"}
+                            options={opcionesConfig}
+                            defaultValue={"Seleccione la forma de pago"}
+                            selectedValue={formaDePago}
+                            required={true}
+                        />
                     </div>
 
                     <div className='container_buttons_form'>

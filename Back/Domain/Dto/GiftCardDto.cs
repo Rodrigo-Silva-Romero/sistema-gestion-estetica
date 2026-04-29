@@ -51,19 +51,9 @@ namespace Domain.Dto
                 throw new DatoIncorrectoException("El Email del comprador no puede estar vacío.");
             if (!EsEmailValido(EmailComprador))
             {
-                throw new DatoIncorrectoException("El Email del comprador no cumple el formato (@gmail.com)");
+                throw new DatoIncorrectoException("El Email del comprador no tiene un formato válido.");
             }
         }
-
-        //private void ValidarEmailDestinatario()
-        //{
-        //    if (string.IsNullOrEmpty(EmailDestinatario))
-        //        throw new DatoIncorrectoException("El EmailDestinatario no puede estar vacío.");
-        //    if (!EsEmailValido(EmailDestinatario))
-        //    {
-        //        throw new DatoIncorrectoException("El Email Destinatario no cumple el formato (@gmail.com)");
-        //    }
-        //}
 
         private void ValidarNombreComprador()
         {
@@ -81,7 +71,7 @@ namespace Domain.Dto
 
         private bool EsEmailValido(string _email)
         {
-            string patron = @"^[a-zA-Z0-9._%+-]+@gmail\.com$";
+            string patron = @"^[^@\s]+@[^@\s]+\.[^@\s]+$";
 
             return Regex.IsMatch(_email, patron);
         }

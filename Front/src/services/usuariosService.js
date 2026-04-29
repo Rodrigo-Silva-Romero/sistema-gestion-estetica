@@ -1,6 +1,35 @@
 import { urlBaseService } from "./urlBaseService";
 const {urlBase} = urlBaseService();
 
+export async function getUsuarioPorId(id, token) {
+  const response = await fetch(`${urlBase}api/Usuario/${id}`, {
+    method: 'GET',
+    headers: {
+      "Authorization": `Bearer ${token}`,
+      'Content-Type': 'application/json',
+    },
+  });
+
+  if (!response.ok) {
+    let customMessage = "Servidor fuera de servicio";
+
+    switch (response.status) {
+      case 400:
+      case 403:
+      case 404:
+        customMessage = await response.text();
+        break;
+    }
+
+    throw {
+      status: response.status,
+      message: customMessage,
+    };
+  }
+
+  return await response.json();
+}
+
 export async function updatePassword({ passwordActual, nuevaPassword },token) {
 
   const response = await fetch(`${urlBase}api/Usuario/cambiar-password`, {
@@ -18,6 +47,9 @@ export async function updatePassword({ passwordActual, nuevaPassword },token) {
 
     switch (response.status) {
       case 404:
+        customMessage = await response.text();
+        break;
+      case 403:
         customMessage = await response.text();
         break;
       case 400:
@@ -115,6 +147,9 @@ export async function updateDatosPersonales(datosPersonales,token) {
         customMessage = await response.text();
         break;
       case 409:
+        customMessage = await response.text();
+        break;
+      case 403:
         customMessage = await response.text();
         break;
     }

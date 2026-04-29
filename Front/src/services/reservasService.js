@@ -1,13 +1,48 @@
 import { urlBaseService } from "./urlBaseService";
 const { urlBase } = urlBaseService();
 
-export async function createReserva(reserva) {
+export async function createReservaPendientePago(reserva) {
+
+  const response = await fetch(`${urlBase}api/Pago/reserva-pendiente`, {
+    method: 'POST',
+    headers: {
+      "Content-Type": "application/json"
+    },
+    body: JSON.stringify(reserva),
+  });
+
+  if (!response.ok) {
+    let customMessage = "Servidor fuera de servicio";
+
+    switch (response.status) {
+      case 409:
+      case 422:
+      case 404:
+        customMessage = await response.text();
+        break;
+    }
+
+    throw {
+      status: response.status,
+      message: customMessage,
+    };
+  }
+
+  return await response.json();
+}
+
+export async function createReserva(reserva, token) {
+  const headers = {
+    "Content-Type": "application/json"
+  };
+
+  if (token) {
+    headers.Authorization = `Bearer ${token}`;
+  }
 
   const response = await fetch(`${urlBase}api/Reserva`, {
     method: 'POST',
-      headers: {
-      "Content-Type": "application/json"
-    },
+    headers,
     body: JSON.stringify(reserva),
   });
 
@@ -106,12 +141,15 @@ export async function reagendarReserva({ idReserva, fecha, horaInicio} ,token) {
 
 
 
-export async function getAllReserva() {
+export async function getAllReserva(token) {
   //await new Promise(resolve => setTimeout(resolve, 2000)); prueba del spinner
 
-  const response = await fetch(`${urlBase}api/Usuario`, {
+  const response = await fetch(`${urlBase}api/Reserva`, {
     method: 'GET',
-    credentials: 'include',
+    headers: {
+      "Authorization": `Bearer ${token}`,
+      "Content-Type": "application/json"
+    },
   });
 
   if (!response.ok) {
@@ -199,6 +237,14 @@ export async function getByFilter(filtros, token) {
       params.append("fecha", filtros.fecha);
     }
 
+    if (filtros.page) {
+      params.append("page", filtros.page);
+    }
+
+    if (filtros.pageSize) {
+      params.append("pageSize", filtros.pageSize);
+    }
+
     const response = await fetch(`${urlBase}api/Reserva/Filtrar?${params.toString()}`, {
       method: 'GET',
       headers: {
@@ -247,7 +293,6 @@ export async function getAvailableTimes(fecha, duracion) {
         break;
       case 422:
         customMessage = await response.text();
-        console.log("el error entro del el 422", customMessage);
         break;
       case 409:
         customMessage = await response.text();
@@ -295,7 +340,7 @@ export async function getReservasByDate(fecha, token) {
 
 
 
-export async function ModifyPaymentStatus({ idReserva, estadoDePago ,token}) {
+export async function ModifyPaymentStatus({ idReserva, estadoDePago }, token) {
 
   const response = await fetch(`${urlBase}api/Reserva/${idReserva}/EstadoDePago`, {
     method: 'PATCH',

@@ -14,8 +14,6 @@ export const useConfiguracionDePago = () => {
             tipoDePago: +form.formaDePago.value
         }
 
-        console.log("modo de pago que se envia",formaDePago)
-
         dispatch(configurarModoDePagoThunk(formaDePago));
     };
 

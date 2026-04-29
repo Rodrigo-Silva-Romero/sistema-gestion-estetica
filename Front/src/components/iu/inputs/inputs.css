@@ -187,6 +187,49 @@ textarea:focus {
   font-size: 2.2rem;
 }
 
+.input_file_feedback {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  width: 100%;
+  margin: -0.5rem 0 1.5rem;
+  padding: 0.8rem;
+  background-color: white;
+  border: 1px solid rgba(237, 128, 173, 0.35);
+  border-radius: 0.8rem;
+}
+
+.input_file_preview {
+  width: 5.5rem;
+  height: 5.5rem;
+  object-fit: cover;
+  flex: 0 0 auto;
+  border-radius: 0.6rem;
+  border: 1px solid rgba(100, 100, 100, 0.18);
+}
+
+.input_file_info {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  font-family: 'Inter Regular';
+}
+
+.input_file_name {
+  color: var(--color-titulo);
+  font-size: 1.1rem;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.input_file_size {
+  color: var(--color-texto);
+  font-size: 0.95rem;
+}
+
 
 /* ---- RESPONSIVE INPUTS ---- */
 /* Tablets */
@@ -230,5 +273,25 @@ textarea:focus {
 
   .icon_file {
     font-size: 1.4rem;
+  }
+
+  .input_file_feedback {
+    align-items: flex-start;
+    gap: 0.7rem;
+    margin-bottom: 1rem;
+    padding: 0.7rem;
+  }
+
+  .input_file_preview {
+    width: 4.5rem;
+    height: 4.5rem;
+  }
+
+  .input_file_name {
+    font-size: 0.95rem;
+  }
+
+  .input_file_size {
+    font-size: 0.85rem;
   }
 }

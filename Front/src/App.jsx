@@ -7,15 +7,17 @@ import { useEffect } from 'react';
 
 function App() {
 
-  const { setDatosAuthDelStorage } = useAuth();
+  const { setDatosAuthDelStorage, setLoadDeCargaDeDatos } = useAuth();
   const { obtenerFormaDePago } = useConfiguracionDePago();
 
   useEffect(() => {
     const usuario = obtenerUsuario();
     if (usuario) {
       setDatosAuthDelStorage(usuario);
+      return;
     }
 
+    setLoadDeCargaDeDatos(true);
   }, []);
 
   useEffect(() => {

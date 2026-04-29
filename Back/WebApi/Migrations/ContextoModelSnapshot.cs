@@ -158,11 +158,16 @@ namespace WebApi.Migrations
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
 
+                    b.Property<int>("ReservaId")
+                        .HasColumnType("int");
+
                     b.Property<string>("Status")
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("ReservaId");
 
                     b.ToTable("Pagos");
                 });
@@ -249,6 +254,83 @@ namespace WebApi.Migrations
                     b.HasIndex("ServicioId");
 
                     b.ToTable("Reservas");
+                });
+
+            modelBuilder.Entity("Domain.Models.ReservaPendientePago", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("ApellidoCliente")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("CelularCliente")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<int?>("ClienteId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("CreadoUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("EmailCliente")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<bool>("EsDemo")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("EstadoPago")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime>("ExpiraUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("ExternalReference")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime>("Fecha")
+                        .HasColumnType("datetime2");
+
+                    b.Property<TimeSpan>("HoraFin")
+                        .HasColumnType("time");
+
+                    b.Property<TimeSpan>("HoraInicio")
+                        .HasColumnType("time");
+
+                    b.Property<string>("NombreCliente")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("PaymentId")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("PreferenceId")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<double>("PrecioTotal")
+                        .HasColumnType("float");
+
+                    b.Property<int?>("PorcentajeSeleccionado")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("ReservaId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("ServicioId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ClienteId");
+
+                    b.HasIndex("ReservaId");
+
+                    b.HasIndex("ServicioId");
+
+                    b.ToTable("ReservasPendientesPago");
                 });
 
             modelBuilder.Entity("Domain.Models.Servicio", b =>
@@ -360,6 +442,17 @@ namespace WebApi.Migrations
                         .HasForeignKey("AgendaId");
                 });
 
+            modelBuilder.Entity("Domain.Models.Pago", b =>
+                {
+                    b.HasOne("Domain.Models.Reserva", "Reserva")
+                        .WithMany("Pagos")
+                        .HasForeignKey("ReservaId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Reserva");
+                });
+
             modelBuilder.Entity("Domain.Models.Reserva", b =>
                 {
                     b.HasOne("Domain.Models.Cliente", "Cliente")
@@ -373,6 +466,33 @@ namespace WebApi.Migrations
                         .IsRequired();
 
                     b.Navigation("Cliente");
+
+                    b.Navigation("Pagos");
+
+                    b.Navigation("Servicio");
+                });
+
+            modelBuilder.Entity("Domain.Models.ReservaPendientePago", b =>
+                {
+                    b.HasOne("Domain.Models.Cliente", "Cliente")
+                        .WithMany()
+                        .HasForeignKey("ClienteId")
+                        .OnDelete(DeleteBehavior.NoAction);
+
+                    b.HasOne("Domain.Models.Reserva", "Reserva")
+                        .WithMany()
+                        .HasForeignKey("ReservaId")
+                        .OnDelete(DeleteBehavior.NoAction);
+
+                    b.HasOne("Domain.Models.Servicio", "Servicio")
+                        .WithMany()
+                        .HasForeignKey("ServicioId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Cliente");
+
+                    b.Navigation("Reserva");
 
                     b.Navigation("Servicio");
                 });

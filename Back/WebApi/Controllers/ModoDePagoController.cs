@@ -24,8 +24,7 @@ namespace WebApi.Controllers
             _servicioModoDePago = servicioModoDePago;
         }
 
-
-        //[Authorize]
+        [Authorize(Roles = "Administrador")]
         [HttpPost("CambiarModo")]
         [ProducesResponseType(StatusCodes.Status200OK)]
         [ProducesResponseType(StatusCodes.Status422UnprocessableEntity)]

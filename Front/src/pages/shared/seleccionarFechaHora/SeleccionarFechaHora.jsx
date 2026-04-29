@@ -17,9 +17,9 @@ import { useAuth } from '../../../hooks/useAuth';
 
 export const SeleccionarFechaHora = () => {
   const {
-    horarios, reservas, loading, successMessage, reservaSeleccionada, reservaEnEdicion,
-    fechaSeleccionada, modalReservaAbierto, obtenerHorariosDisponibles, obtenerReservasPorFecha,
-    obtenerReservaPorId, reservarHorario, abrirModalInfoReserva, cerrarModalInfoReserva, limpiarMensajeExito, limpiarMensajeError } = useReservas();
+    horarios, reservas, successMessage, reservaSeleccionada, reservaEnEdicion,
+    modalReservaAbierto, obtenerHorariosDisponibles, obtenerReservasPorFecha,
+    obtenerReservaPorId, reservarHorario, abrirModalInfoReserva, cerrarModalInfoReserva, limpiarMensajeExito } = useReservas();
 
   const { obtenerServicioPorId, servicioSeleccionado } = useServicios();
   const {usuario} = useAuth();
@@ -127,12 +127,6 @@ export const SeleccionarFechaHora = () => {
   };
 
   //cierra el modal y actualiza los horarios
-  const cerrarModalError = () => {
-    limpiarMensajeError();
-    visualizarHorarios(fechaSeleccionada);
-
-  }
-
   const columns = [
     { header: 'Cliente', render: (dato) => dato.clienteId ? `${dato.cliente.nombre} ${dato.cliente.apellido}` : `${dato.nombreCliente} ${dato.apellidoCliente}` },
     { header: 'Celular', render: (dato) => dato.clienteId ? `${dato.cliente.celular}` : `${dato.celularCliente}` },
@@ -169,7 +163,6 @@ export const SeleccionarFechaHora = () => {
       <div className="area-horarios">
         <HorariosDisponibles horarios={horarios} seleccionarHorario={onSeleccionarHorario} modoReserva={accion} idServicio={id} loading={loadingHorarios} />
       </div>
-
 
       {rol === "Administrador" &&
         <div className="area-tabla">

@@ -13,6 +13,8 @@ namespace DataAcces.Interfaces
         public IEnumerable<Reserva> BuscarPorFecha(DateTime fecha);
         public IEnumerable<Reserva> BuscarPorNombreCliente(string nombre);
         public IEnumerable<Reserva> BuscarPorNombreServicio(string nombre);
+        public IEnumerable<Reserva> Filtrar(string? nombreCliente, string? nombreServicio, DateTime? fecha, int? clienteId);
+        public (IEnumerable<Reserva> reservas, int total) FiltrarPaginado(string? nombreCliente, string? nombreServicio, DateTime? fecha, int? clienteId, int page, int pageSize);
         public IEnumerable<Reserva> BuscarPorClienteId(int clienteId);
         IEnumerable<Reserva> GetPorMesYAnio(int mes, int anio);
         IEnumerable<Reserva> GetPorAnio(int anio);

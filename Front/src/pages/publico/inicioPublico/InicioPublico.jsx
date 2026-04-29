@@ -1,4 +1,3 @@
-import React from 'react'
 import { Hero } from '../../../components/iu/hero/Hero'
 import { Spinner } from '../../../components/iu/spinner/Spinner'
 import { MessageError } from '../../../components/iu/messages/MessageError'
@@ -23,6 +22,40 @@ export const InicioPublico = () => {
     serviciosPorCategoria(5);
   }, []);
 
+  useEffect(() => {
+    const elementosAnimados = [
+      { claseObjetivo: '.titel_bienvenida', claseAnimacion: 'desde_izquierda_rapido' },
+      { claseObjetivo: '.parrafo_bienvenida', claseAnimacion: 'desde_izquierda_lento' }
+    ];
+
+    const observador = new IntersectionObserver((entradas) => {
+      entradas.forEach(entrada => {
+        if (entrada.isIntersecting) {
+          const elemento = entrada.target;
+          const claseAnimacion = elemento.dataset.claseAnimacion;
+          elemento.classList.add(claseAnimacion);
+          observador.unobserve(elemento);
+        }
+      });
+    }, { threshold: 0.1 });
+
+    const elementos = elementosAnimados
+      .map(({ claseObjetivo, claseAnimacion }) => {
+        const elemento = document.querySelector(claseObjetivo);
+        if (elemento) {
+          elemento.dataset.claseAnimacion = claseAnimacion;
+          observador.observe(elemento);
+        }
+        return elemento;
+      })
+      .filter(Boolean);
+
+    return () => {
+      elementos.forEach((elemento) => observador.unobserve(elemento));
+      observador.disconnect();
+    };
+  }, []);
+
   const realizarReserva = (servicio) => {
     navigate(`/fecha-hora/crear/${servicio.id}`);
   }
@@ -44,34 +77,6 @@ export const InicioPublico = () => {
     { icon: "fa-solid fa-shield-halved", caracteristica: "Seguridad", description: "Tu bienestar es nuestra prioridad. Cuidamos cada detalle para que te sientas segura y tranquila." }
   ]
 
-
-  /*Animacion*/
-
-  const elementosAnimados = [
-    { claseObjetivo: '.titel_bienvenida', claseAnimacion: 'desde_izquierda_rapido' },
-    { claseObjetivo: '.parrafo_bienvenida', claseAnimacion: 'desde_izquierda_lento' }
-  ];
-
-  const observador = new IntersectionObserver((entradas) => {
-    entradas.forEach(entrada => {
-      if (entrada.isIntersecting) {
-        const elemento = entrada.target;
-        const claseAnimacion = elemento.dataset.claseAnimacion;
-        elemento.classList.add(claseAnimacion);
-        observador.unobserve(elemento);
-      }
-    });
-  }, { threshold: 0.1 }); // 0.2 significa que el 20% del elemento debe estar visible
-
-
-  elementosAnimados.forEach(({ claseObjetivo, claseAnimacion }) => {
-    const elemento = document.querySelector(claseObjetivo);
-    if (elemento) {
-      elemento.dataset.claseAnimacion = claseAnimacion;
-      observador.observe(elemento);
-    }
-  });
-
   return (
     <div className='container_page'>
       <Hero textHero={"Tus manos, tu sello personal"}
@@ -81,17 +86,13 @@ export const InicioPublico = () => {
       />
 
       <section className='container_bienvenida'>
-
         <h2 className='titel_bienvenida'>Bienvenida</h2>
         <p className='parrafo_bienvenida'>En CTV WAP nos especializamos en realzar la belleza de tus manos con estilo, dedicación y precisión. Con más de 4 años de experiencia en el rubro y en pleno crecimiento, ofrecemos una experiencia única en manicura que combina técnicas profesionales, un ambiente personalizado y resultados que realmente perduran.
           Nos distingue la atención al detalle, el trato cercano y la durabilidad de nuestras uñas, pensadas para acompañarte por más tiempo sin perder el estilo.
           Sumate a nuestra comunidad y date ese gusto que te merecés.</p>
-
       </section>
 
       <section className='container_servicios_favoritos'>
-
-
         <div className='container_text_servicio_favoritos'>
           <h2>Favoritos de nuestras clientas</h2>
         </div>
@@ -99,13 +100,10 @@ export const InicioPublico = () => {
         <ContainerCards data={servicios} action_btn={realizarReserva} />
 
         {loading && <Spinner />}
-
         {error && (<MessageError error={error} />)}
-
       </section>
 
       <section className='serviciosPreviwe_container'>
-
         <h2>Nuestros servicios</h2>
 
         <div className='container_icons_serviciosPreviwe'>
@@ -113,16 +111,13 @@ export const InicioPublico = () => {
             <ServicioIconInicio key={opt.name} text={opt.name} ruta={opt.ruta} src_img={opt.srcImg} />
           )}
         </div>
-
       </section>
-
 
       <section className='caracteristicas_container'>
         {caracteristicas.map(carc =>
           <ItemCaracteristica key={carc.caracteristica} class_icon={carc.icon} text_item={carc.caracteristica} description={carc.description} />
         )}
       </section>
-
     </div>
   )
 }

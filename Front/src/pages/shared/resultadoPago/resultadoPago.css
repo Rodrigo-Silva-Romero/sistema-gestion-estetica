@@ -1,0 +1,125 @@
+.resultado_pago_page {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 3rem 1.6rem;
+  background: linear-gradient(180deg, #fff8f2 0%, #f6ece3 100%);
+}
+
+.resultado_pago_card {
+  width: min(100%, 56rem);
+  padding: 3.2rem;
+  border-radius: 2.4rem;
+  background: white;
+  box-shadow: 0 18px 40px rgba(110, 73, 48, 0.14);
+  border: 1px solid rgba(110, 73, 48, 0.08);
+}
+
+.resultado_pago_title {
+  margin-bottom: 1.6rem;
+  font-size: 3.2rem;
+  color: var(--color-primary);
+}
+
+.resultado_pago_text,
+.resultado_pago_error {
+  font-size: 1.6rem;
+  line-height: 1.5;
+  color: #3a2b22;
+}
+
+.resultado_pago_error {
+  color: #b33a3a;
+}
+
+.resultado_pago_status {
+  padding: 1.8rem;
+  border-radius: 1.6rem;
+  margin-bottom: 2rem;
+}
+
+.resultado_pago_status.success {
+  background: #eef8f0;
+  border: 1px solid #cbe8d1;
+}
+
+.resultado_pago_status.pending {
+  background: #fff6e6;
+  border: 1px solid #efd7a4;
+}
+
+.resultado_pago_status.error {
+  background: #fff0f0;
+  border: 1px solid #efc0c0;
+}
+
+.resultado_pago_badge {
+  margin: 0 0 0.8rem;
+  font-size: 1.3rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #7b563d;
+}
+
+.resultado_pago_heading {
+  margin: 0 0 0.8rem;
+  font-size: 2.2rem;
+  color: #3a2b22;
+}
+
+.resultado_pago_summary {
+  display: grid;
+  gap: 0.6rem;
+}
+
+.resultado_pago_details {
+  margin-top: 2rem;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+  gap: 1.2rem;
+}
+
+.resultado_pago_detail_item {
+  padding: 1.4rem;
+  border-radius: 1.4rem;
+  background: #f8f2ec;
+  border: 1px solid rgba(110, 73, 48, 0.08);
+}
+
+.resultado_pago_detail_label {
+  display: block;
+  margin-bottom: 0.6rem;
+  font-size: 1.3rem;
+  text-transform: uppercase;
+  color: #7b563d;
+}
+
+.resultado_pago_detail_value {
+  font-size: 1.6rem;
+  color: #3a2b22;
+}
+
+.resultado_pago_actions {
+  margin-top: 2.4rem;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1.2rem;
+}
+
+.resultado_pago_button {
+  border: none;
+  border-radius: 999px;
+  background: var(--color-primary);
+  color: white;
+  font-size: 1.5rem;
+  font-weight: 700;
+  padding: 1.2rem 1.8rem;
+  cursor: pointer;
+}
+
+.resultado_pago_button.secondary {
+  background: #e9d8c8;
+  color: #4b2f1f;
+}

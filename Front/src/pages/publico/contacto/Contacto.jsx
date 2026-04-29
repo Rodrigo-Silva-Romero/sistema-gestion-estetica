@@ -39,7 +39,7 @@ export const Contacto = () => {
             <i className='icon_info_contacto fa-solid fa-phone'></i>
             <div className='gruop_text_contacto'>
               <p className='title_info_contacto'>Teléfono</p>
-              <p className='text_info_contacto'>+598 93 889 014</p>
+              <p className='text_info_contacto'>+598 99 123 456</p>
             </div>
           </div>
 
@@ -47,7 +47,7 @@ export const Contacto = () => {
             <i className='icon_info_contacto fa-solid fa-envelope'></i>
             <div className='gruop_text_contacto'>
               <p className='title_info_contacto'>Email</p>
-              <p className='text_info_contacto'>ctvwapawapisima@gmail.com</p>
+              <p className='text_info_contacto'>ctvwapademo@gmail.com</p>
             </div>
           </div>
 

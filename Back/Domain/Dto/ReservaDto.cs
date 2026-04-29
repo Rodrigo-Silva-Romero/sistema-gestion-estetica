@@ -62,7 +62,7 @@ namespace Domain.Dto
 
         private void ValidarServicio()
         {
-            if (ServicioId == null)
+            if (ServicioId <= 0)
                 throw new DatoIncorrectoException("El servicio no puede ser nula.");
         }
 

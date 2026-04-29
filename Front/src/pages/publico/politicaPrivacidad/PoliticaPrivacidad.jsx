@@ -10,8 +10,8 @@ export const PoliticaPrivacidad = () => {
         <h2>Responsable del Tratamiento</h2>
         <p>
           El responsable del tratamiento de los datos personales recabados a través de este sitio web es 
-          <strong> Jenniffer González</strong>, persona física residente en Uruguay. 
-          Puede contactarse al correo: <strong>ctvwapawapisima@gmail.com</strong>.
+          <strong> Responsable Demo</strong>, persona física residente en Uruguay. 
+          Puede contactarse al correo: <strong>ctvwapademo@gmail.com</strong>.
         </p>
       </section>
 
@@ -44,7 +44,7 @@ export const PoliticaPrivacidad = () => {
         <h2>Derechos de los Usuarios</h2>
         <p>
           Los usuarios podrán ejercer sus derechos de acceso, rectificación, actualización, inclusión o supresión de sus datos personales, 
-          de conformidad con la Ley 18.331, enviando un correo a <strong>ctvwapawapisima@gmail.com</strong>.
+          de conformidad con la Ley 18.331, enviando un correo a <strong>ctvwapademo@gmail.com</strong>.
         </p>
       </section>
 

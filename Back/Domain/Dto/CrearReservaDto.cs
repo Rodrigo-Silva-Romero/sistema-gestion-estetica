@@ -1,14 +1,6 @@
-﻿using Domain.Enum;
 using Domain.Exceptions;
 using Domain.Interfaces;
-using Domain.Models;
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Text.Json.Serialization;
 using System.Text.RegularExpressions;
-using System.Threading.Tasks;
 
 namespace Domain.Dto
 {
@@ -22,18 +14,6 @@ namespace Domain.Dto
         public string? CelularCliente { get; set; }
         public int ServicioId { get; set; }
         public TimeSpan HoraInicio { get; set; }
-        //public TiposDeEstado EstadoDePago { get; set; }
-        //public string NombreEstadoDePago { get; set; }
-
-
-
-
-
-        public CrearReservaDto()
-        {
-
-        }
-
 
         public void Validar()
         {
@@ -46,64 +26,64 @@ namespace Domain.Dto
 
         private void ValidarServicio()
         {
-            if (ServicioId == null)
+            if (ServicioId <= 0)
+            {
                 throw new DatoIncorrectoException("Se debe seleccionar un servicio.");
+            }
         }
 
         private void ValidarFecha()
         {
-            if (Fecha == null)
+            if (Fecha == DateTime.MinValue)
+            {
                 throw new FechaInvalidaException("La fecha no puede ser nula.");
-            
+            }
 
+            Fecha = Fecha.Date;
         }
-
 
         private void ValidarCliente()
         {
-            if (ClienteId == null)
+            if (ClienteId.HasValue)
             {
-                if (string.IsNullOrWhiteSpace(NombreCliente))
-                    throw new DatoIncorrectoException("Debe ingresar su nombre.");
-                if (string.IsNullOrWhiteSpace(ApellidoCliente))
-                    throw new DatoIncorrectoException("Debe ingresar su apellido.");
-                if (string.IsNullOrWhiteSpace(EmailCliente))
-                    throw new DatoIncorrectoException("Debe ingresar su correo electrónico.");
-                if (string.IsNullOrWhiteSpace(CelularCliente))
-                    throw new DatoIncorrectoException("Debe ingresar su teléfono.");
+                return;
+            }
+
+            if (string.IsNullOrWhiteSpace(NombreCliente))
+            {
+                throw new DatoIncorrectoException("Debe ingresar su nombre.");
+            }
+
+            if (string.IsNullOrWhiteSpace(ApellidoCliente))
+            {
+                throw new DatoIncorrectoException("Debe ingresar su apellido.");
+            }
+
+            if (string.IsNullOrWhiteSpace(EmailCliente))
+            {
+                throw new DatoIncorrectoException("Debe ingresar su correo electrónico.");
+            }
+
+            if (string.IsNullOrWhiteSpace(CelularCliente))
+            {
+                throw new DatoIncorrectoException("Debe ingresar su teléfono.");
             }
         }
+
         public void ValidarCelular()
         {
-            if (ClienteId == null)
+            if (!ClienteId.HasValue && !Regex.IsMatch(CelularCliente ?? string.Empty, @"^09\d{7}$"))
             {
-
-                if (!Regex.IsMatch(CelularCliente, @"^09\d{7}$"))
-                    throw new DatoIncorrectoException("El celular debe comenzar con 09 y tener 9 dígitos.");
+                throw new DatoIncorrectoException("El celular debe comenzar con 09 y tener 9 dígitos.");
             }
-
         }
 
         private void ValidarEmail()
         {
-            if (ClienteId == null)
+            if (!ClienteId.HasValue && !Regex.IsMatch(EmailCliente ?? string.Empty, @"^[^@\s]+@[^@\s]+\.[^@\s]+$"))
             {
-                if (!EsEmailValido(EmailCliente))
-                {
-                    throw new DatoIncorrectoException("El Email no cumple el formato (@gmail.com)");
-                }
-
+                throw new DatoIncorrectoException("El email no tiene un formato válido.");
             }
-
         }
-
-        private bool EsEmailValido(string _email)
-        {
-            string patron = @"^[a-zA-Z0-9._%+-]+@gmail\.com$";
-
-            return Regex.IsMatch(_email, patron);
-        }
-
-
     }
 }

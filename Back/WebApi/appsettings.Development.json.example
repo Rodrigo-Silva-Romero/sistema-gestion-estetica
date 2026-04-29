@@ -1,0 +1,24 @@
+{
+  "ConnectionStrings": {
+    "DefaultConnection": "Server=localhost;Database=CTVWapaLocal;Trusted_Connection=True;MultipleActiveResultSets=true;TrustServerCertificate=True"
+  },
+  "Google": {
+    "ClientId": "tu-google-client-id.apps.googleusercontent.com"
+  },
+  "MercadoPago": {
+    "AccessToken": "TEST-xxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+    "NotificationUrl": "",
+    "DefaultCurrency": "UYU",
+    "BackUrls": {
+      "Success": "http://localhost:5173/pago/exitoso",
+      "Failure": "http://localhost:5173/pago/error",
+      "Pending": "http://localhost:5173/pago/pendiente"
+    }
+  },
+  "Features": {
+    "EnableRealGoogleAuth": true,
+    "EnableDemoGoogleAuth": false,
+    "EnableRealMercadoPago": true,
+    "EnableDemoMercadoPago": false
+  }
+}

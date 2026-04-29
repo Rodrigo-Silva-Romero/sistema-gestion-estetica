@@ -1,14 +1,14 @@
-﻿using Domain.Dto;
+using Domain.Dto;
 using Domain.Dto.FiltrosDto;
 using Domain.Enum;
 using Domain.Exceptions;
-using Domain.Models;
 using Hangfire;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
 using Services.Exceptions;
 using Services.Interfaces;
-using Services.Services;
+using System.Security.Claims;
 
 namespace WebApi.Controllers
 {
@@ -25,230 +25,251 @@ namespace WebApi.Controllers
             _servicioEmail = servicioEmail;
         }
 
-
         [Authorize(Roles = "Administrador")]
         [HttpGet]
-        [ProducesResponseType(StatusCodes.Status200OK)]
         public IActionResult GetAll()
         {
-            List<ReservaDto> r = _servicioReserva.GetAll();
-            return Ok(r);
+            return Ok(_servicioReserva.GetAll());
         }
-
 
         [Authorize]
         [HttpGet("{id}")]
-        [ProducesResponseType(StatusCodes.Status200OK)]
-        [ProducesResponseType(StatusCodes.Status404NotFound)]
         public IActionResult GetById(int id)
         {
             try
             {
+                IActionResult? acceso = ValidarAccesoAReserva(id);
+                if (acceso != null)
+                {
+                    return acceso;
+                }
+
                 ReservaDto reserva = _servicioReserva.GetById(id);
                 return Ok(reserva);
             }
-            catch (NoExisteException nee)
+            catch (NoExisteException ex)
             {
-                return NotFound(nee.Message);
+                return NotFound(ex.Message);
             }
-
         }
 
         [Authorize]
         [HttpDelete("{id}")]
-        [ProducesResponseType(StatusCodes.Status200OK)]
-        [ProducesResponseType(StatusCodes.Status404NotFound)]
-        [ProducesResponseType(StatusCodes.Status409Conflict)]
         public IActionResult Delete(int id)
         {
             try
             {
-                _servicioReserva.Remove(id);
+                IActionResult? acceso = ValidarAccesoAReserva(id);
+                if (acceso != null)
+                {
+                    return acceso;
+                }
 
+                _servicioReserva.Remove(id);
                 return Ok("Reserva cancelada con exito");
             }
-            catch (NoExisteException ene)
+            catch (NoExisteException ex)
             {
-                return NotFound(ene.Message);
+                return NotFound(ex.Message);
             }
-       
+            catch (DbUpdateException)
+            {
+                return Conflict("No se pudo eliminar la reserva porque tiene datos relacionados.");
+            }
         }
 
+        [Authorize]
         [HttpPatch("cancelar/{id}")]
         public async Task<IActionResult> Cancelar(int id)
         {
             try
             {
-                await _servicioReserva.CancelarReserva(id); 
+                IActionResult? acceso = ValidarAccesoAReserva(id);
+                if (acceso != null)
+                {
+                    return acceso;
+                }
 
+                await _servicioReserva.CancelarReserva(id);
                 return Ok("Cancelado con éxito");
             }
-            catch (NoExisteException ne)
+            catch (NoExisteException ex)
             {
-                return NotFound(ne.Message);
+                return NotFound(ex.Message);
             }
-            catch (UsuarioNoCliente e)
+            catch (UsuarioNoCliente ex)
             {
-                return UnprocessableEntity(e.Message);
+                return UnprocessableEntity(ex.Message);
             }
         }
 
+        [Authorize(Roles = "Administrador")]
         [HttpGet("probar-email")]
         public IActionResult ProbarEmail()
         {
             BackgroundJob.Enqueue(() =>
-                _servicioEmail.EnviarRecordatorioReserva("maigiordano28@gmail.com", DateTime.Now.AddMinutes(1), "Prueba"));
+                _servicioEmail.EnviarRecordatorioReserva("admin@ctvwapa.com", DateTime.Now.AddMinutes(1), "Prueba"));
 
             return Ok("Job programado para dentro de 1 minuto.");
         }
 
-
         [AllowAnonymous]
-        [HttpPost()]
-        [ProducesResponseType(StatusCodes.Status200OK)]
-        [ProducesResponseType(StatusCodes.Status404NotFound)]
-        [ProducesResponseType(StatusCodes.Status409Conflict)]
-        [ProducesResponseType(StatusCodes.Status422UnprocessableEntity)]
+        [HttpPost]
         public IActionResult Post([FromBody] CrearReservaDto reservaDto)
         {
             try
             {
-                ReservaDto r = _servicioReserva.Add(reservaDto);
-
-                return Ok(r);
-
-            } 
-            catch (ExisteException eee)
-            {
-                return Conflict(eee.Message);
+                ReservaDto reserva = _servicioReserva.Add(reservaDto);
+                return Ok(reserva);
             }
-            catch (FechaInvalidaException fie)
+            catch (ExisteException ex)
             {
-                return Conflict(fie.Message);
+                return Conflict(ex.Message);
             }
-            catch (NoExisteException nee)
+            catch (FechaInvalidaException ex)
             {
-                return NotFound(nee.Message);
+                return Conflict(ex.Message);
             }
-            catch (DatoIncorrectoException die)
+            catch (NoExisteException ex)
             {
-                return UnprocessableEntity(die.Message);
+                return NotFound(ex.Message);
             }
-
+            catch (DatoIncorrectoException ex)
+            {
+                return UnprocessableEntity(ex.Message);
+            }
         }
 
-        [AllowAnonymous]
-         [HttpPut("{id}")]
-         [ProducesResponseType(StatusCodes.Status200OK)]
-         [ProducesResponseType(StatusCodes.Status422UnprocessableEntity)]
-         [ProducesResponseType(StatusCodes.Status404NotFound)]
-         public IActionResult Put(int id, [FromBody] ReservaDto reservaDto)
-         {
-             try
-             {
-
-                 _servicioReserva.Update(id, reservaDto);
-
-                 return Ok("Modificado con exito");
-             }
-             catch (DatoIncorrectoException die)
-             {
-                 return UnprocessableEntity(die.Message);
-             }
-             catch (NoExisteException ene)
-             {
-                 return NotFound(ene.Message);
-             }
-
-         }
-        
+        [Authorize(Roles = "Administrador")]
+        [HttpPut("{id}")]
+        public IActionResult Put(int id, [FromBody] ReservaDto reservaDto)
+        {
+            try
+            {
+                _servicioReserva.Update(id, reservaDto);
+                return Ok("Modificado con exito");
+            }
+            catch (DatoIncorrectoException ex)
+            {
+                return UnprocessableEntity(ex.Message);
+            }
+            catch (NoExisteException ex)
+            {
+                return NotFound(ex.Message);
+            }
+        }
 
         [Authorize]
         [HttpPatch("{id}/fechahora")]
-        [ProducesResponseType(StatusCodes.Status200OK)]
-        [ProducesResponseType(StatusCodes.Status422UnprocessableEntity)]
-        [ProducesResponseType(StatusCodes.Status404NotFound)]
-        [ProducesResponseType(StatusCodes.Status409Conflict)]
         public IActionResult Reagendar(int id, [FromBody] ReservaFechaHoraDto dto)
         {
             try
             {
+                IActionResult? acceso = ValidarAccesoAReserva(id);
+                if (acceso != null)
+                {
+                    return acceso;
+                }
+
                 bool esCliente = User.IsInRole("Cliente");
-                _servicioReserva.Reagendar(id, dto.Fecha, dto.HoraInicio,esCliente);
+                _servicioReserva.Reagendar(id, dto.Fecha, dto.HoraInicio, esCliente);
                 return Ok("Fecha y hora modificadas con éxito");
             }
-            catch (DatoIncorrectoException die)
+            catch (DatoIncorrectoException ex)
             {
-                return UnprocessableEntity(die.Message);
+                return UnprocessableEntity(ex.Message);
             }
-            catch (NoExisteException ene)
+            catch (NoExisteException ex)
             {
-                return NotFound(ene.Message);
+                return NotFound(ex.Message);
             }
-            catch (ExisteException ee)
+            catch (ExisteException ex)
             {
-                return Conflict(ee.Message);
+                return Conflict(ex.Message);
             }
         }
 
-
-
-        [AllowAnonymous]
+        [Authorize(Roles = "Administrador")]
         [HttpPatch("{id}/EstadoDePago")]
-        [ProducesResponseType(StatusCodes.Status200OK)]
-        [ProducesResponseType(StatusCodes.Status404NotFound)]
         public IActionResult ModificarEstadoDePago(int id, [FromBody] EstadoDePagoDto dto)
         {
             try
             {
                 _servicioReserva.ModificarEstadoDePago(id, dto.EstadoDePago);
-                return Ok("Estado de pago modificadas con éxito");
+                return Ok("Estado de pago modificado con éxito");
             }
-            catch (NoExisteException ene)
+            catch (NoExisteException ex)
             {
-                return NotFound(ene.Message);
+                return NotFound(ex.Message);
             }
         }
-
-
 
         [Authorize]
         [HttpGet("Filtrar")]
-        [ProducesResponseType(StatusCodes.Status200OK)]
         public IActionResult GetReservasPorFiltro([FromQuery] ReservaFiltroDto filtros)
         {
+            if (User.IsInRole("Cliente"))
+            {
+                filtros.ClienteId = ObtenerUsuarioIdActual();
+            }
 
+            if (filtros.Page.HasValue || filtros.PageSize.HasValue)
+            {
+                var (reservas, total) = _servicioReserva.FiltrarReservasPaginadas(filtros);
+                return Ok(new
+                {
+                    data = reservas,
+                    totalItems = total
+                });
+            }
 
-            List<ReservaDto> reservasDto = _servicioReserva.FiltrarReservas(filtros);
-
-            return Ok(reservasDto);
-
+            return Ok(_servicioReserva.FiltrarReservas(filtros));
         }
 
-
+        [AllowAnonymous]
         [HttpGet("bloques-disponibles")]
-        [ProducesResponseType(StatusCodes.Status422UnprocessableEntity)]
-        [ProducesResponseType(StatusCodes.Status404NotFound)]
-        [ProducesResponseType(StatusCodes.Status409Conflict)]
         public IActionResult GetBloquesDisponibles([FromQuery] DateTime fecha, [FromQuery] int duracionMinutos)
         {
             try
             {
                 List<BloqueHorarioDto> bloques = _servicioReserva.ObtenerBloquesInicioDisponibles(fecha, duracionMinutos);
-
-                return Ok(bloques); // Devuelve lista de BloqueHorarioDTO
+                return Ok(bloques);
             }
-            catch (NoExisteException ene)
+            catch (NoExisteException ex)
             {
-                return NotFound(ene.Message);
+                return NotFound(ex.Message);
             }
-            catch (DatoIncorrectoException ene) { 
-                return UnprocessableEntity(ene.Message);
+            catch (DatoIncorrectoException ex)
+            {
+                return UnprocessableEntity(ex.Message);
             }
-            catch(ExisteException ene) { 
-                return Conflict(ene.Message);
+            catch (ExisteException ex)
+            {
+                return Conflict(ex.Message);
             }
         }
 
+        private IActionResult? ValidarAccesoAReserva(int idReserva)
+        {
+            if (User.IsInRole("Administrador"))
+            {
+                return null;
+            }
+
+            int? usuarioId = ObtenerUsuarioIdActual();
+            if (!usuarioId.HasValue)
+            {
+                return Forbid();
+            }
+
+            ReservaDto reserva = _servicioReserva.GetById(idReserva);
+            return reserva.ClienteId == usuarioId.Value ? null : Forbid();
+        }
+
+        private int? ObtenerUsuarioIdActual()
+        {
+            string? claimId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+            return int.TryParse(claimId, out int usuarioId) ? usuarioId : null;
+        }
     }
 }

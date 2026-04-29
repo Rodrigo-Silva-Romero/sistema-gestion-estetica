@@ -1,15 +1,9 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
-using Services.Interfaces;
-using Domain.Dto;
-using Domain.Models;
-using DataAcces.Interfaces;
-using Domain.Enum;
-using Microsoft.JSInterop.Infrastructure;
 using AutoMapper;
+using DataAcces.Interfaces;
+using Domain.Dto;
+using Domain.Enum;
+using Domain.Models;
+using Services.Interfaces;
 
 namespace Services.Services
 {
@@ -27,29 +21,29 @@ namespace Services.Services
         public ModificarInterfazPagoDto CambiarTipoDePago(ModificarInterfazPagoDto dto)
         {
             dto.Validar();
-            IEnumerable<ModoDePago> tipoDePago = _repositorioTipoDePago.GetAll();
-            ModoDePago modoDePago;
-            if(tipoDePago.Count() == 0)
-            {
-                ModoDePago nuevoTipoDePago = new ModoDePago(dto.TipoDePago);
-                modoDePago = nuevoTipoDePago;
-                _repositorioTipoDePago.Add(modoDePago);
-            }
-            else
-            {
-                modoDePago = tipoDePago.First();
-                modoDePago.TipoDePago = dto.TipoDePago;
-                _repositorioTipoDePago.Update(modoDePago);
-            }
+            ModoDePago modoDePago = ObtenerOCrearModoDePago();
+            modoDePago.TipoDePago = dto.TipoDePago;
+            _repositorioTipoDePago.Update(modoDePago);
+
             return _mapper.Map<ModificarInterfazPagoDto>(modoDePago);
         }
 
         public ModificarInterfazPagoDto ObtenerModoDePago()
         {
-            IEnumerable<ModoDePago> tipoDePago = _repositorioTipoDePago.GetAll();
-            ModoDePago modoDePago = tipoDePago.First();
+            ModoDePago modoDePago = ObtenerOCrearModoDePago();
             return _mapper.Map<ModificarInterfazPagoDto>(modoDePago);
+        }
 
+        private ModoDePago ObtenerOCrearModoDePago()
+        {
+            ModoDePago? modoDePago = _repositorioTipoDePago.GetAll().FirstOrDefault();
+            if (modoDePago != null)
+            {
+                return modoDePago;
+            }
+
+            modoDePago = new ModoDePago(TiposDePago.ConPago);
+            return _repositorioTipoDePago.Add(modoDePago);
         }
     }
 }

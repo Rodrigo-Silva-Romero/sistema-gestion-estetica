@@ -136,7 +136,7 @@ namespace WebApi.Controllers
                     totalItems = total
                 });
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 return StatusCode(500, "Error interno del servidor");
             }

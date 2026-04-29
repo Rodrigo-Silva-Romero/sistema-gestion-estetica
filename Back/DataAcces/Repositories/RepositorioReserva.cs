@@ -26,8 +26,12 @@ namespace DataAcces.Repositories
 
         public IEnumerable<Reserva> BuscarPorNombreCliente(string nombre)
         {
-
-            return Contexto.Set<Reserva>().Include(r => r.Cliente).Include(r => r.Servicio).AsNoTracking().Where(r => r.Cliente != null && r.Cliente.Nombre == nombre || r.NombreCliente == nombre).ToList();
+            return Contexto.Set<Reserva>()
+                .Include(r => r.Cliente)
+                .Include(r => r.Servicio)
+                .AsNoTracking()
+                .Where(r => (r.Cliente != null && r.Cliente.Nombre == nombre) || r.NombreCliente == nombre)
+                .ToList();
 
         }
 
@@ -35,6 +39,29 @@ namespace DataAcces.Repositories
         {
             return Contexto.Set<Reserva>().Include(r => r.Cliente).Include(r => r.Servicio).Where(r => r.Servicio != null && r.Servicio.Nombre == nombre).AsNoTracking().ToList();
             // return Contexto.Set<Reserva>().Include(r => r.Servicio).AsNoTracking().AsEnumerable().Where(c => c.ObtenerNombreServicio() == nombre).ToList();
+        }
+
+        public IEnumerable<Reserva> Filtrar(string? nombreCliente, string? nombreServicio, DateTime? fecha, int? clienteId)
+        {
+            return CrearQueryFiltrada(nombreCliente, nombreServicio, fecha, clienteId)
+                .OrderBy(r => r.Fecha)
+                .ThenBy(r => r.HoraInicio)
+                .ToList();
+        }
+
+        public (IEnumerable<Reserva> reservas, int total) FiltrarPaginado(string? nombreCliente, string? nombreServicio, DateTime? fecha, int? clienteId, int page, int pageSize)
+        {
+            IQueryable<Reserva> query = CrearQueryFiltrada(nombreCliente, nombreServicio, fecha, clienteId)
+                .OrderBy(r => r.Fecha)
+                .ThenBy(r => r.HoraInicio);
+
+            int total = query.Count();
+            List<Reserva> reservas = query
+                .Skip((page - 1) * pageSize)
+                .Take(pageSize)
+                .ToList();
+
+            return (reservas, total);
         }
 
         public IEnumerable<Reserva> BuscarPorClienteId(int clienteId)
@@ -80,6 +107,46 @@ namespace DataAcces.Repositories
                     r.Fecha.Add(r.HoraInicio) >= desde &&
                     r.Fecha.Add(r.HoraInicio) <= hasta
                 );
+        }
+
+        private IQueryable<Reserva> CrearQueryFiltrada(string? nombreCliente, string? nombreServicio, DateTime? fecha, int? clienteId)
+        {
+            IQueryable<Reserva> query = Contexto.Set<Reserva>()
+                .Include(r => r.Cliente)
+                .Include(r => r.Servicio)
+                .AsNoTracking();
+
+            if (!string.IsNullOrWhiteSpace(nombreCliente))
+            {
+                string nombreNormalizado = nombreCliente.Trim();
+                query = query.Where(r =>
+                    (r.Cliente != null &&
+                        ((r.Cliente.Nombre + " " + r.Cliente.Apellido).Contains(nombreNormalizado) ||
+                         r.Cliente.Nombre.Contains(nombreNormalizado) ||
+                         r.Cliente.Apellido.Contains(nombreNormalizado))) ||
+                    ((r.NombreCliente ?? "") + " " + (r.ApellidoCliente ?? "")).Contains(nombreNormalizado) ||
+                    (r.NombreCliente ?? "").Contains(nombreNormalizado) ||
+                    (r.ApellidoCliente ?? "").Contains(nombreNormalizado));
+            }
+
+            if (!string.IsNullOrWhiteSpace(nombreServicio))
+            {
+                string servicioNormalizado = nombreServicio.Trim();
+                query = query.Where(r => r.Servicio != null && r.Servicio.Nombre.Contains(servicioNormalizado));
+            }
+
+            if (fecha.HasValue)
+            {
+                DateTime fechaFiltro = fecha.Value.Date;
+                query = query.Where(r => r.Fecha.Date == fechaFiltro);
+            }
+
+            if (clienteId.HasValue)
+            {
+                query = query.Where(r => r.ClienteId == clienteId.Value);
+            }
+
+            return query;
         }
     }
 }

@@ -26,6 +26,7 @@ namespace Domain.Models
         public TimeSpan HoraInicio { get; set; }
         public TimeSpan HoraFin { get; set; }
         public Boolean Cancelada { get; set; }
+        public List<Pago> Pagos { get; set; } = new();
 
 
         //Constructor cuando te llega un ClienteId
@@ -73,12 +74,6 @@ namespace Domain.Models
 
         public void CancelarReserva() { 
             Cancelada = true;
-            EnviarNotificacion();
-        }
-
-        private void EnviarNotificacion()
-        {
-            throw new NotImplementedException();
         }
 
         public string ObtenerNombreServicio() {

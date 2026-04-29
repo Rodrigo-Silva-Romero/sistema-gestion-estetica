@@ -1,4 +1,4 @@
-import { Routes, Route, BrowserRouter } from 'react-router-dom'
+import { Routes, Route } from 'react-router-dom'
 import { PublicoLayout } from '../layouts/Publico/PublicoLayout'
 import { ClienteLayout } from '../layouts/Cliente/ClienteLayout'
 import { AdminLayout } from '../layouts/Admin/AdminLayout'
@@ -37,11 +37,13 @@ import { AltaPublicacion } from '../pages/admin/AltaPublicacion'
 import { GestionDiasLibres } from '../pages/admin/gestionDiasLibres/GestionDiasLibres'
 import { AltaDiaLibre } from '../pages/admin/AltaDiaLibre'
 import { AuthRedirect } from './AuthRedirect'
+import { ResultadoPago } from '../pages/shared/resultadoPago/ResultadoPago'
 
 
 export const AppRoutes = () => {
     return (
         <Routes>
+            <Route path="/pago/:estado" element={<ResultadoPago />} />
 
             {/*RUTAS PUBLICAS*/}
             <Route element={<RutaPublica />}>
@@ -52,7 +54,7 @@ export const AppRoutes = () => {
                     <Route path="galeria" element={<Galeria></Galeria>} />
                     <Route path="gift-card" element={<GiftCard></GiftCard>} />
                     <Route path="contacto" element={<Contacto></Contacto>} />
-                    <Route path="confirmar-reserva/:idServicio" element={<ConfirmarReserva></ConfirmarReserva>} />
+                    <Route path="confirmar-reserva/:solicitudId" element={<ConfirmarReserva></ConfirmarReserva>} />
                     <Route path="form-reserva/:id" element={<FormularioReserva></FormularioReserva>} />
                     <Route path="fecha-hora/:accion/:id" element={<SeleccionarFechaHora></SeleccionarFechaHora>} />
                     <Route path="politica-de-privacidad" element={<PoliticaPrivacidad></PoliticaPrivacidad>} />
@@ -75,7 +77,7 @@ export const AppRoutes = () => {
                         <Route path="galeria" element={<Galeria />} />
                         <Route path="gift-card" element={<GiftCard />} />
                         <Route path="contacto" element={<Contacto />} />
-                        <Route path="confirmar-reserva/:idServicio" element={<ConfirmarReserva />} />
+                        <Route path="confirmar-reserva/:solicitudId" element={<ConfirmarReserva />} />
                         <Route path="cambiar-password/:id" element={<CambiarPassword />} />
                         <Route path="datos-personales/:id" element={<ConfigDatosPersonales />} />
                         <Route path="form-reserva/:id" element={<FormularioReserva />} />
@@ -111,7 +113,7 @@ export const AppRoutes = () => {
                         <Route path="modificar-reserva/:id" element={<ModificarReserva></ModificarReserva>} />
                         <Route path="modificar-servicio/:id" element={<ModificarServicio></ModificarServicio>} />
                         <Route path="cambiar-password/:id" element={<CambiarPassword></CambiarPassword>} />
-                        {/* <Route path="datos-personales/:id" element={<ConfigDatosPersonales></ConfigDatosPersonales>} /> */}
+                        <Route path="datos-personales/:id" element={<ConfigDatosPersonales></ConfigDatosPersonales>} />
                         <Route path="form-reserva/:id" element={<FormularioReserva></FormularioReserva>} />
                         <Route path="fecha-hora/:accion/:id" element={<SeleccionarFechaHora></SeleccionarFechaHora>} />
                         <Route path="*" element={<Error404></Error404>} />

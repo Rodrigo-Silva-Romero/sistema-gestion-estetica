@@ -30,6 +30,10 @@ export const GestionEgresos = () => {
     navigate('/admin/alta-egreso');
   }
 
+  const resetearFiltros = () => {
+    onbtenerEgresosPaginados(1);
+  }
+
 
   const columns = [
     { header: 'Fecha', render: (dato) => moment(dato.fecha).format('DD/MM/YYYY') },
@@ -53,12 +57,12 @@ export const GestionEgresos = () => {
       <Title text={"Panel de egresos"} />
 
       <div className='container_filter_egresos'>
-        <FilterBusquedaSelect actionOnSubmit={filtrarEgresos} label1={"Categoría:"} label2={"Fecha de egreso:"} name1={"categoria"} name2={"fecha"} options={optionsSelect} defaultValueSelect={"Seleccione una categoría"} />
+        <FilterBusquedaSelect actionOnSubmit={filtrarEgresos} onReset={resetearFiltros} label1={"Categoría:"} label2={"Fecha de egreso:"} name1={"categoria"} name2={"fecha"} options={optionsSelect} defaultValueSelect={"Seleccione una categoría"} />
       </div>
 
       <Paginacion currentPage={currentPage} totalPages={Math.ceil(total / 10)} onPageChange={onbtenerEgresosPaginados} />
 
-      <Table columns={columns} datos={egresos} textBtn1={"Ver mas"} textBtn2={"Eliminar"} actionBtn1={abrirModalInfoEgreso} actionBtn2={eliminarEgreso} table_width={"table_medium"} class_margin={"table_margin_default"} />
+      <Table columns={columns} datos={egresos} textBtn1={"Ver más"} textBtn2={"Eliminar"} actionBtn1={abrirModalInfoEgreso} actionBtn2={eliminarEgreso} table_width={"table_medium"} class_margin={"table_margin_default"} />
 
       {loading && <Spinner />}
 

@@ -71,8 +71,28 @@
     border-radius: 0.6rem;
 }
 
+.submenu-trigger {
+    border: 0;
+    background: transparent;
+    cursor: pointer;
+}
+
 .logo_user_nav {
     font-size: 3.5rem;
+}
+
+.user_nav_summary {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.6rem;
+}
+
+.user_nav_name {
+    max-width: 14rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 1.4rem;
 }
 
 /* Botón hamburguesa oculto en desktop */
@@ -122,6 +142,34 @@
     all: unset;
 }
 
+.user_submenu_identity {
+    cursor: default;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.2);
+}
+
+.user_submenu_identity:hover {
+    background-color: var(--color-primary);
+}
+
+.user_submenu_name,
+.user_submenu_email {
+    display: block;
+    max-width: 24rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.user_submenu_name {
+    font-weight: 700;
+}
+
+.user_submenu_email {
+    margin-top: 0.3rem;
+    font-size: 1.2rem;
+    opacity: 0.85;
+}
+
 
 .item_subMenu:hover {
     background-color: #4bbed2;
@@ -132,7 +180,8 @@
 /*Responsive*/
 /* Desktop: hover funciona */
 @media (min-width: 769px) {
-    .item_container:hover .container_subMenu {
+    .item_container:hover .container_subMenu,
+    .container_subMenu.open-mobile {
         display: flex;
         flex-direction: column;
     }
@@ -284,6 +333,15 @@
         display: block;
         width: 100%;
 
+    }
+
+    .user_nav_summary {
+        justify-content: center;
+    }
+
+    .user_nav_name {
+        max-width: 22rem;
+        font-size: 1.8rem;
     }
 
     .item_container.submenu-item {

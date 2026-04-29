@@ -12,6 +12,7 @@ namespace DataAcces.Repositories
         public DbSet<Pago> Pagos { get; set; }
         public DbSet<Publicacion> Publicaciones { get; set; }
         public DbSet<Reserva> Reservas { get; set; }
+        public DbSet<ReservaPendientePago> ReservasPendientesPago { get; set; }
         public DbSet<Agenda> Agenda { get; set; }
         public DbSet<BloqueHorario> BloqueHorario { get; set; }
         public DbSet<DiaNoLaborable> DiaNoLaborables { get; set; }
@@ -25,22 +26,39 @@ namespace DataAcces.Repositories
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
             modelBuilder.Entity<Usuario>()
-                .HasDiscriminator<TipoUsuario>("TipoUsuario") // <- tu propiedad actual
+                .HasDiscriminator<TipoUsuario>("TipoUsuario")
                 .HasValue<Cliente>(TipoUsuario.Cliente)
                 .HasValue<Administrador>(TipoUsuario.Administrador);
 
+            modelBuilder.Entity<Pago>()
+                .Property(p => p.Monto)
+                .HasColumnType("decimal(18,2)");
+
+            modelBuilder.Entity<Pago>()
+                .HasOne(p => p.Reserva)
+                .WithMany(r => r.Pagos)
+                .HasForeignKey(p => p.ReservaId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            modelBuilder.Entity<ReservaPendientePago>()
+                .HasOne(r => r.Cliente)
+                .WithMany()
+                .HasForeignKey(r => r.ClienteId)
+                .OnDelete(DeleteBehavior.NoAction);
+
+            modelBuilder.Entity<ReservaPendientePago>()
+                .HasOne(r => r.Servicio)
+                .WithMany()
+                .HasForeignKey(r => r.ServicioId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            modelBuilder.Entity<ReservaPendientePago>()
+                .HasOne(r => r.Reserva)
+                .WithMany()
+                .HasForeignKey(r => r.ReservaId)
+                .OnDelete(DeleteBehavior.NoAction);
+
             base.OnModelCreating(modelBuilder);
-
-            //modelBuilder.Entity<Usuario>().HasDiscriminator<string>("TipoUsuario").HasValue<Cliente>("Cliente").HasValue<Administrador>("Administrador");
-
-
-            //modelBuilder.Entity<Usuario>().HasDiscriminator<TipoUsuario>("Tipo").HasValue<Cliente>(TipoUsuario.Cliente).HasValue<Administrador>(TipoUsuario.Administrador);
-
-
-
-            base.OnModelCreating(modelBuilder);
-
-
         }
     }
 }

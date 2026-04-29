@@ -33,7 +33,7 @@ export const HeaderPublico = () => {
         </div>
 
         <button className="menu-toggle" onClick={handleMenu}>
-          <i class="fa-solid fa-bars"></i>
+          <i className="fa-solid fa-bars"></i>
         </button>
 
         <nav className={`nav_container ${menuOpen ? "active" : ""}`}>

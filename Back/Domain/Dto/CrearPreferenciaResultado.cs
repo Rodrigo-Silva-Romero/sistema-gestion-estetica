@@ -8,13 +8,12 @@ namespace Domain.Dto
 {
     public class CrearPreferenciaResultado
     {
+        public int SolicitudId { get; set; }
         public string PreferenceId { get; set; } = default!;
         public string ExternalReference { get; set; } = default!;
-
-
-        //CUAND ESTE EL FRONEND SACAR LO DE ABAJO 
-        public string? InitPoint { get; set; }           // link “real”
-        public string? SandboxInitPoint { get; set; }     // link de pruebas
-
+        public string Status { get; set; } = "pending";
+        public bool EsDemo { get; set; }
+        public string? InitPoint { get; set; }
+        public string? SandboxInitPoint { get; set; }
     }
 }

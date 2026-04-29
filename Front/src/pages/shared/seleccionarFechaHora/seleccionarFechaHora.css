@@ -4,7 +4,6 @@
     grid-template-areas:
         ".          info"
         "calendario horarios"
-        /*".      boton"*/
         "tabla      tabla";
     grid-template-columns: 1fr 1fr;
     column-gap: 3rem;

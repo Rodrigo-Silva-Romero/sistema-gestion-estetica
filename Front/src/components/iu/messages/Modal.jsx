@@ -4,7 +4,7 @@ import '../buttons/buttons.css'
 import '../buttons/buttons.css'
 import {ButtonModal} from '../buttons/ButtonModal'
 
-export const Modal = ({ mensaje, alCerrar, onConfirmar, textoConfirmar }) => {
+export const Modal = ({ mensaje, alCerrar, onConfirmar, textoConfirmar, textoCerrar = "Cerrar" }) => {
   return (
     <div className="fondo_modal">
       <div className="contenido_modal">
@@ -22,7 +22,7 @@ export const Modal = ({ mensaje, alCerrar, onConfirmar, textoConfirmar }) => {
             btn_variant={"btn_primary"} 
             width_btn={"btn_small"} 
             alCerrar={alCerrar} 
-            textButton={"Cerrar"} 
+            textButton={textoCerrar} 
           />
         </div>
       </div>

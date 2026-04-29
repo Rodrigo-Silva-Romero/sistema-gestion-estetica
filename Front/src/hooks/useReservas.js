@@ -1,6 +1,6 @@
 import { useDispatch, useSelector } from 'react-redux';
 import { useNavigate } from 'react-router-dom';
-import { createReservaThunk, deleteReservaThunk, reagendarReservaThunk, getAllReservaThunk, getReservasByIdClienteThunk, getByFilterThunk, getAvailableTimesThunk, getReservasByDateThunk, getByIdReservaThunk, ModifyPaymentStatusThunk } from '../redux/thunks/reservasThunks';
+import { createReservaThunk, createReservaPendientePagoThunk, deleteReservaThunk, reagendarReservaThunk, getAllReservaThunk, getReservasByIdClienteThunk, getByFilterThunk, getAvailableTimesThunk, getReservasByDateThunk, getByIdReservaThunk, ModifyPaymentStatusThunk } from '../redux/thunks/reservasThunks';
 import { clearSuccessMessage, setFecha, setHorario, abrirModalReserva, cerrarModalReserva, clearErrorMessage, setReservaEnEdicion, clearHorarioOcupadoError, setError } from '../redux/slices/reservasSlice';
 import moment from 'moment';
 import { guardarReservaEnStorage, obtenerReservaDeStorage, limpiarReservaEnStorage } from '../utils/storage/reservaStorage';
@@ -13,7 +13,7 @@ export const useReservas = () => {
     const { reservas, reservaSeleccionada, reservaEnEdicion, horarios, horarioSeleccionado, fechaSeleccionada, total, currentPage, loading, error, successMessage, modalReservaAbierto, horarioOcupadoError } = useSelector((state) => state.reservas);
     const navigate = useNavigate();
 
-    const crearReserva = async (datosCliente, idServicio) => {
+    const crearReserva = async (datosCliente, idServicio, opciones = {}) => {
 
         let reservaStorage = null;
 
@@ -36,12 +36,32 @@ export const useReservas = () => {
             celularCliente: (!datosCliente.id && datosCliente.celular) ? datosCliente.celular : null,
         };
 
-        const resultado = await dispatch(createReservaThunk(nuevaReserva));
+        const thunkReserva = opciones.guardarParaPago ? createReservaPendientePagoThunk : createReservaThunk;
+        const resultado = await dispatch(thunkReserva(nuevaReserva));
 
         //limpio el storage una ves la reserva se halla creado con exito.
-        if (createReservaThunk.fulfilled.match(resultado)) {
-            limpiarReservaEnStorage();
+        if (thunkReserva.fulfilled.match(resultado)) {
+            const entidadCreada = resultado.payload;
+
+            if (opciones.guardarParaPago) {
+                guardarReservaEnStorage({
+                    fecha: entidadCreada.fecha,
+                    hora: entidadCreada.horaInicio,
+                    solicitudId: entidadCreada.solicitudId,
+                    idReserva: null,
+                    servicio: opciones.servicio || reservaStorage?.servicio || null,
+                    precioTotal: entidadCreada.precioTotal,
+                    expiraUtc: entidadCreada.expiraUtc,
+                });
+            }
+            else {
+                limpiarReservaEnStorage();
+            }
+
+            return entidadCreada;
         }
+
+        return null;
     };
 
     const eliminarReserva = () => {
@@ -70,16 +90,12 @@ export const useReservas = () => {
         dispatch(getReservasByIdClienteThunk(id));
     };
 
-    const filtrarReservas = (e) => {
-        e.preventDefault();
-        const form = e.target;
-
-        const filtros = {
-            nombre: form.nombre.value,
-            fecha: form.fecha.value === "" ? null : moment(form.fecha.value, "DD/MM/YYYY").format('YYYY-MM-DD'),
-        }
-
-        dispatch(getByFilterThunk(filtros));
+    const filtrarReservas = (filtros = {}, page = 1, pageSize = 10) => {
+        dispatch(getByFilterThunk({
+            ...filtros,
+            page,
+            pageSize,
+        }));
     }
 
     const obtenerHorariosDisponibles = (fecha, duracion) => {

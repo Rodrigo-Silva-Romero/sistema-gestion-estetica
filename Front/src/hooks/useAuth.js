@@ -2,12 +2,10 @@ import { loginUserThunk, registroUserThunk, logoutThunk } from '../redux/thunks/
 import { useSelector, useDispatch } from 'react-redux';
 import { clearSuccessMessage, setError, setAuthDesdeStorage, setAuthLoaded } from '../redux/slices/authSlice';
 import moment from 'moment';
-import { useNavigate } from "react-router-dom";
 
 export const useAuth = () => {
     const { usuario, error, successMessage, authLoaded } = useSelector((state) => state.auth);
     const dispatch = useDispatch();
-    const navigate = useNavigate();
 
 
 
@@ -27,8 +25,13 @@ export const useAuth = () => {
 
 
     const loginGoogle = (credentialResponse) => {
-        const token = credentialResponse.credential;
-        dispatch(loginUserThunk({ tokenGoogle: token }));
+        if (credentialResponse?.credential) {
+            const token = credentialResponse.credential;
+            dispatch(loginUserThunk({ tokenGoogle: token }));
+            return;
+        }
+
+        dispatch(loginUserThunk({ useDemoGoogle: true }));
 
     }
 

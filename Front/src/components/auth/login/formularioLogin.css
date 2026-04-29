@@ -75,6 +75,24 @@
   width: 100% !important; /* Este es el div interno que Google genera */
 }
 
+.button_google_demo {
+  width: 100%;
+  border: 1px solid #d3d3d3;
+  border-radius: 999px;
+  background: white;
+  color: #2c2c2c;
+  font-size: 1.5rem;
+  font-weight: 600;
+  padding: 1.2rem 1.6rem;
+  cursor: pointer;
+  transition: background-color 0.2s ease, border-color 0.2s ease;
+}
+
+.button_google_demo:hover {
+  background: #f7f7f7;
+  border-color: var(--color-secondary);
+}
+
 .container_form_controls .mensaje_error{
   margin-bottom: 0px;
 }

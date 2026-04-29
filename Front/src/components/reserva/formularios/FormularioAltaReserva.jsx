@@ -10,7 +10,7 @@ export const FormularioAltaReserva = ({ onSubmit, formRef, cliente = null, error
     return (
         <div className='container_form_alta_reserva'>
 
-            <form ref={formRef} onSubmit={onSubmit}>
+            <form key={cliente?.id ?? "cliente-manual"} ref={formRef} onSubmit={onSubmit}>
 
                 <InputForm tipo={"text"} id={"id"} name={"id"} isHidden={true} value={cliente ? cliente.id : ""} />
 

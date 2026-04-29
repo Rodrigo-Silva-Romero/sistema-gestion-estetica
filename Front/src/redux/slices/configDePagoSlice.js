@@ -4,32 +4,19 @@ import { guardarModoDePago,obtenerModoDePago } from '../../utils/storage/pagoSto
 
 
 const initialState = {
-    formaDePago: obtenerModoDePago(),
+    formaDePago: obtenerModoDePago() ?? null,
     error: null,
 };
 const configDePagoSlice = createSlice({
     name: 'configDePago',
     initialState,
-    reducers: {
-        clearSuccessMessage: (state) => {
-            state.successMessage = null;
-        },
-        abrirModalEgreso(state, action) {
-            state.egresoSeleccionado = action.payload;
-            state.modalEgresoAbierto = true;
-        },
-        cerrarModalEgreso(state) {
-            state.modalEgresoAbierto = false;
-            state.egresoSeleccionado = null;
-        },
-    },
+    reducers: {},
     extraReducers: (builder) => {
         //Cases de configurar pago
         builder
             .addCase(configurarModoDePagoThunk.fulfilled, (state, action) => {
                 state.error = null;
                 const modo = action.payload.tipoDePago;
-                console.log("se modifica lo forma de pago", modo);
                 state.formaDePago = modo;
                 guardarModoDePago(modo);
             })

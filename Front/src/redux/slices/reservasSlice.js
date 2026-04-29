@@ -1,5 +1,5 @@
 import { createSlice } from '@reduxjs/toolkit';
-import { createReservaThunk, deleteReservaThunk, reagendarReservaThunk, getAllReservaThunk, getByIdReservaThunk, getReservasByIdClienteThunk, getByFilterThunk, getAvailableTimesThunk, getReservasByDateThunk, ModifyPaymentStatusThunk } from '../thunks/reservasThunks';
+import { createReservaThunk, createReservaPendientePagoThunk, deleteReservaThunk, reagendarReservaThunk, getAllReservaThunk, getByIdReservaThunk, getReservasByIdClienteThunk, getByFilterThunk, getAvailableTimesThunk, getReservasByDateThunk, ModifyPaymentStatusThunk } from '../thunks/reservasThunks';
 
 const initialState = {
     reservas: [],
@@ -91,10 +91,27 @@ const reservasSlice = createSlice({
         builder
             .addCase(createReservaThunk.fulfilled, (state, action) => {
                 state.error = null;
+                state.horarioOcupadoError = null;
                 state.reservas.push(action.payload); // Se agrega directamente al estado
                 state.successMessage = 'Reserva creada exitosamente';
             })
             .addCase(createReservaThunk.rejected, (state, action) => {
+                const { status, message } = action.payload;
+                if (status === 409) {
+                    state.error = null;
+                    state.horarioOcupadoError = message;
+                }
+                else {
+                    state.error = message;
+                }
+            });
+
+        builder
+            .addCase(createReservaPendientePagoThunk.fulfilled, (state) => {
+                state.error = null;
+                state.horarioOcupadoError = null;
+            })
+            .addCase(createReservaPendientePagoThunk.rejected, (state, action) => {
                 const { status, message } = action.payload;
                 if (status === 409) {
                     state.error = null;
@@ -178,7 +195,9 @@ const reservasSlice = createSlice({
             .addCase(getByFilterThunk.fulfilled, (state, action) => {
                 state.loading = false;
                 state.error = null;
-                state.reservas = action.payload; // Se actualiza el estado con las reservas obtenidas
+                state.reservas = action.payload.data ?? action.payload; // Se actualiza el estado con las reservas obtenidas
+                state.total = action.payload.totalItems ?? action.payload.length;
+                state.currentPage = action.meta.arg.page ?? 1;
             })
             .addCase(getByFilterThunk.rejected, (state, action) => {
                 state.loading = false;
@@ -216,7 +235,7 @@ const reservasSlice = createSlice({
                 state.reservas = action.payload; // guardo las reservas
             })
             .addCase(getReservasByDateThunk.rejected, (state, action) => {
-                state.loading = null;
+                state.loading = false;
                 state.error = action.payload;
             });
 

@@ -2,7 +2,7 @@ import React from 'react'
 import '../../page.css'
 import './gestionReservas.css'
 import moment from 'moment';
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { Title } from '../../../components/iu/texts/Title'
 import { FilterBusqueda } from '../../../components/iu/filter/FilterBusqueda'
 import { useNavigate } from 'react-router-dom'
@@ -12,21 +12,19 @@ import { Spinner } from '../../../components/iu/spinner/Spinner'
 import { ModalInfoReserva } from '../../../components/reserva/modalInfoReserva/ModalInfoReserva';
 import { Table } from '../../../components/iu/table/Table'
 import { ButtonRedirect } from '../../../components/iu/buttons/ButtonRedirect';
+import { Paginacion } from '../../../components/iu/paginacion/Paginacion';
 
 export const GestionReservas = () => {
-  const { reservas, loading, error, obtenerReservasPorFecha, reservaSeleccionada, modalReservaAbierto, filtrarReservas, abrirModalInfoReserva, cerrarModalInfoReserva } = useReservas();
+  const { reservas, total, currentPage, loading, error, reservaSeleccionada, modalReservaAbierto, filtrarReservas, abrirModalInfoReserva, cerrarModalInfoReserva } = useReservas();
+  const [filtrosActuales, setFiltrosActuales] = useState({});
   const navigate = useNavigate();
 
 
   useEffect(() => {
-    getReservasToDay();
+    filtrarReservas({}, 1);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-
-  const getReservasToDay = () => {
-    const fecha = moment();
-    obtenerReservasPorFecha(fecha);
-  };
 
   const realizarReserva = () => {
     navigate('/admin/servicios');
@@ -34,6 +32,22 @@ export const GestionReservas = () => {
 
   const redirectModificarReserva = (reserva) => {
     navigate(`/admin/modificar-reserva/${reserva.id}`)
+  }
+
+  const buscarReservas = (e) => {
+    e.preventDefault();
+    const form = e.target;
+    const filtros = {
+      nombre: form.nombre.value,
+      fecha: form.fecha.value === "" ? null : moment(form.fecha.value, "DD/MM/YYYY").format('YYYY-MM-DD'),
+    };
+
+    setFiltrosActuales(filtros);
+    filtrarReservas(filtros, 1);
+  }
+
+  const cambiarPagina = (pagina) => {
+    filtrarReservas(filtrosActuales, pagina);
   }
 
 
@@ -52,11 +66,12 @@ export const GestionReservas = () => {
 
       <Title text={"Historial de reservas"} />
       <div className='container_filter_reservas'>
-        <FilterBusqueda actionOnSubmit={filtrarReservas} tipoInput1={"text"} label1={"Nombre cliente:"} label2={"Fecha de reserva:"} placeHolder1={"Ingrese el nombre del cliente"} name1={"nombre"} name2={"fecha"} />
+        <FilterBusqueda actionOnSubmit={buscarReservas} tipoInput1={"text"} label1={"Nombre cliente:"} label2={"Fecha de reserva:"} placeHolder1={"Ingrese el nombre del cliente"} name1={"nombre"} name2={"fecha"} />
       </div>
 
+      <Paginacion currentPage={currentPage} totalPages={Math.ceil(total / 10) || 1} onPageChange={cambiarPagina} />
 
-      <Table columns={columns} datos={reservas} textBtn1={"Ver más"} textBtn2={"Modificar"} actionBtn1={abrirModalInfoReserva} actionBtn2={redirectModificarReserva} table_width={"table_medium"} class_margin={"table_margin_none"} />
+      <Table columns={columns} datos={reservas} textBtn1={"Ver más"} textBtn2={"Modificar"} actionBtn1={abrirModalInfoReserva} actionBtn2={redirectModificarReserva} table_width={"table_medium"} class_margin={"table_margin_default"} />
 
       {loading && <Spinner />}
 

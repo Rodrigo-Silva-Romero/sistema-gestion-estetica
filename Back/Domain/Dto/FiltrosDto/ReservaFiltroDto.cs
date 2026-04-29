@@ -12,5 +12,7 @@ namespace Domain.Dto.FiltrosDto
         public DateTime? Fecha { get; set; }
         public string? Nombreservicio { get; set; }
         public int? ClienteId { get; set; }
+        public int? Page { get; set; }
+        public int? PageSize { get; set; }
     }
 }

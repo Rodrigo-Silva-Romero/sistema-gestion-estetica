@@ -18,12 +18,12 @@ export const Footer = ({ tipoUsuario }) => {
 
             <div className='gruop_info'>
               <i className='icon_info fa-solid fa-phone'></i>
-              <p className='text_footer'>+598 93 889 014</p>
+              <p className='text_footer'>+598 99 123 456</p>
             </div>
 
             <div className='gruop_info'>
               <i className='icon_info fa-solid fa-envelope'></i>
-              <p className='text_footer'>ctvwapawapisima@gmail.com</p>
+              <p className='text_footer'>ctvwapademo@gmail.com</p>
             </div>
 
             <div className='gruop_policy'>
@@ -34,7 +34,7 @@ export const Footer = ({ tipoUsuario }) => {
           </div>
 
           <div className='social_container'>
-            <a href="https://wa.me/59893889014" target="_blank" rel="noopener noreferrer">
+            <a href="https://wa.me/59899123456" target="_blank" rel="noopener noreferrer">
               <i className="social_icon fa-brands fa-whatsapp"></i>
             </a>
             <a href="https://www.instagram.com/ctvwapa/" target="_blank" rel="noopener noreferrer">

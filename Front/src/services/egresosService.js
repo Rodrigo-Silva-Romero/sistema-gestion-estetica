@@ -91,6 +91,7 @@ export async function getEgresosPaginados(page, pageSize,token) {
   });
 
   if (!response.ok) {
+    const customMessage = "Servidor fuera de servicio";
 
     throw {
       status: response.status,

@@ -5,10 +5,9 @@ import { limpiarPagoStorage } from '../../utils/storage/pagoStorage';
 import { limpiarReservaEnStorage } from '../../utils/storage/reservaStorage';
 
 const manejarAutenticacion = (state, payload = null) => {
-    const { idUsuario, rolUsuario, token } = payload;
-    state.usuario = { idUsuario, rolUsuario, token };
+    const { idUsuario, rolUsuario, token, isDemo = false } = payload;
+    state.usuario = { idUsuario, rolUsuario, token, isDemo };
     state.authLoaded = true;
-    console.log(state.usuario.token)
     guardarUsuario({ idUsuario, rolUsuario, token });
 };
 
@@ -58,7 +57,6 @@ const authSlice = createSlice({
                 state.successMessage = action.payload;
             })
             .addCase(registroUserThunk.rejected, (state, action) => {
-                console.log("entro al reject", action.payload);
                 state.error = action.payload;
             });
 
@@ -69,7 +67,10 @@ const authSlice = createSlice({
                 limpiarAuthStorage();
                 limpiarPagoStorage();
                 limpiarReservaEnStorage();
-                return initialState;
+                state.usuario = null;
+                state.error = null;
+                state.successMessage = null;
+                state.authLoaded = true;
             })
             .addCase(logoutThunk.rejected, (state, action) => {
                 state.error = action.payload;

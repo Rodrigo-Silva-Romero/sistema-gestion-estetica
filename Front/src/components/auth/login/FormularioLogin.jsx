@@ -4,8 +4,11 @@ import { MessageError } from '../../iu/messages/MessageError';
 import { InputForm } from '../../iu/inputs/InputForm';
 import './formularioLogin.css'
 import { GoogleLogin } from '@react-oauth/google';
+import { appConfig } from '../../../config/appConfig';
 
 export const FormularioLogin = ({ onSubmit, formRef, error, onLoginGoogle, onError }) => {
+    const puedeUsarGoogleReal = Boolean(appConfig.googleClientId);
+    const puedeUsarGoogleDemo = !puedeUsarGoogleReal && appConfig.enableDemoGoogle;
 
 
     return (
@@ -35,7 +38,15 @@ export const FormularioLogin = ({ onSubmit, formRef, error, onLoginGoogle, onErr
                     <div className='grupo_buttons'>
                         <ButtonSubmit value={"INICIAR SESIÓN"} btn_variant={"btn_primary"} width_btn='btn_big' />
                         <div className='button_google'>
-                            <GoogleLogin onSuccess={(credentialResponse) => onLoginGoogle(credentialResponse)} onError={() => onError()} />
+                            {puedeUsarGoogleReal && (
+                                <GoogleLogin onSuccess={(credentialResponse) => onLoginGoogle(credentialResponse)} onError={() => onError()} />
+                            )}
+
+                            {puedeUsarGoogleDemo && (
+                                <button type="button" className='button_google_demo' onClick={() => onLoginGoogle(null)}>
+                                    Ingresar con Google demo
+                                </button>
+                            )}
                         </div>
                     </div>
 

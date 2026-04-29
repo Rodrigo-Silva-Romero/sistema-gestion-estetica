@@ -11,6 +11,6 @@ export const ButtonHorario = ({ textBtn, actionRedirect, modoReserva,idServicio,
 
 
   return (
-    <button type="button" className={`btn_base  ${btn_variant} ${width_btn}`} onClick={e => actionRedirect(modoReserva,textBtn,idServicio)}>{intHora < 12 ? `${textBtn} AM` : `${textBtn} PM`}</button>
+    <button type="button" className={`btn_base  ${btn_variant} ${width_btn}`} onClick={() => actionRedirect(modoReserva,textBtn,idServicio)}>{intHora < 12 ? `${textBtn} AM` : `${textBtn} PM`}</button>
   )
 }

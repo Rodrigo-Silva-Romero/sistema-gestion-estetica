@@ -1,5 +1,5 @@
 import { createAsyncThunk } from '@reduxjs/toolkit';
-import { createReserva, deleteReserva, reagendarReserva, getAllReserva, getByIdReserva, getReservasByIdCliente, getByFilter, getAvailableTimes, getReservasByDate, ModifyPaymentStatus } from '../../services/reservasService';
+import { createReserva, createReservaPendientePago, deleteReserva, reagendarReserva, getAllReserva, getByIdReserva, getReservasByIdCliente, getByFilter, getAvailableTimes, getReservasByDate, ModifyPaymentStatus } from '../../services/reservasService';
 import { obtenerToken } from '../../utils/storage/authStorage';
 import { logoutThunk } from '../thunks/authThunks';
 
@@ -8,10 +8,15 @@ export const createReservaThunk = createAsyncThunk(
   'reservas/crearReserva',
   async (nuevaReserva, thunkAPI) => {
     try {
-      const response = await createReserva(nuevaReserva);
+      const token = obtenerToken();
+      const response = await createReserva(nuevaReserva, token);
       return response;
 
     } catch (error) {
+      if (error.status === 401) {
+        thunkAPI.dispatch(logoutThunk());
+        return;
+      }
 
       return thunkAPI.rejectWithValue({
         status: error.status,
@@ -22,18 +27,27 @@ export const createReservaThunk = createAsyncThunk(
   }
 );
 
-const rol = "admin"
-//esto se hace con el slice de Aut  ///HAY QUE AGREGAR LOGICA DE SEGUN EL USUARIO Y LA PANTALLA A REDIRECCIONAR ES EL METODO QUE SE LLAMA
+export const createReservaPendientePagoThunk = createAsyncThunk(
+  'reservas/crearReservaPendientePago',
+  async (nuevaReserva, thunkAPI) => {
+    try {
+      const response = await createReservaPendientePago(nuevaReserva);
+      return response;
+    } catch (error) {
+      return thunkAPI.rejectWithValue({
+        status: error.status,
+        message: error.message,
+      });
+    }
+  }
+);
+
 export const deleteReservaThunk = createAsyncThunk(
   'reservas/deleteReserva',
   async (idReserva, thunkAPI) => {
     try {
       const token = obtenerToken();
       const response = await deleteReserva(idReserva, token);
-
-      if (rol === "cliente") {
-        await thunkAPI.dispatch(getReservasByIdClienteThunk(1));
-      }
 
       return response;
 
@@ -77,8 +91,8 @@ export const getAllReservaThunk = createAsyncThunk(
   'reservas/getAll',
   async (_, thunkAPI) => {
     try {
-
-      const response = await getAllReserva();
+      const token = obtenerToken();
+      const response = await getAllReserva(token);
       return response;
 
     } catch (error) {
@@ -166,7 +180,6 @@ export const getAvailableTimesThunk = createAsyncThunk(
       return response;
 
     } catch (error) {
-      console.log("el error entro del el thunk getAvailable", error.message);
       return thunkAPI.rejectWithValue(error.message);//pasa el error al slice
 
     }

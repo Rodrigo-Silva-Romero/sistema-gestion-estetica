@@ -28,8 +28,6 @@ export const Login = () => {
   }, []);
 
   useEffect(() => {
-    console.log("entro al usseffect de login redirect")
-
     if (!usuario) return;
 
     if (usuario.rolUsuario === "Administrador") {

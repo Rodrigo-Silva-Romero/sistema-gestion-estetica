@@ -10,8 +10,10 @@ namespace Services.Interfaces
 {
     public interface IServicioPago
     {
+        CrearReservaPendientePagoResultadoDto CrearReservaPendiente(CrearReservaDto dto);
         Task<CrearPreferenciaResultado> CrearPreferenciaAsync(CrearPagoDto dto);
         Task<Pago?> ObtenerPorPrefAsync(string preferenceId);
         Task ProcesarWebhookAsync(string? type, long? dataId, long? idV1, string? topic);
+        Task<ConfirmarPagoRetornoResultadoDto> ConfirmarRetornoAsync(ConfirmarPagoRetornoDto dto);
     }
 }

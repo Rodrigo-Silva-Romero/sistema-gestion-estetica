@@ -1,20 +1,23 @@
 import { createAsyncThunk } from '@reduxjs/toolkit';
-import { loginUser, registroUser, logout,loginConGoogle } from '../../services/authService';
+import { loginUser, registroUser, logout,loginConGoogle, loginConGoogleDemo } from '../../services/authService';
 import { clearClienteSeleccionado } from '../../redux/slices/clientesSlice'; // ruta según tu proyecto
 
 export const loginUserThunk = createAsyncThunk(
   'auth/loginUser',
   async (datosAuth, thunkAPI) => {
     try {
-      if (datosAuth.tokenGoogle) {
-        // Llamar a login de Google
-        const response = await loginConGoogle(datosAuth.tokenGoogle);
-        return response;
-      } else {
-        // Login normal
-        const response = await loginUser(datosAuth);
+      if (datosAuth.useDemoGoogle) {
+        const response = await loginConGoogleDemo();
         return response;
       }
+
+      if (datosAuth.tokenGoogle) {
+        const response = await loginConGoogle(datosAuth.tokenGoogle);
+        return response;
+      }
+
+      const response = await loginUser(datosAuth);
+      return response;
     } catch (error) {
 
       return thunkAPI.rejectWithValue(error.message);//pasa el error al slice

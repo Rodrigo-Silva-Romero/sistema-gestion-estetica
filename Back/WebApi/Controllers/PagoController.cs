@@ -1,18 +1,8 @@
-﻿
-
-using Microsoft.AspNetCore.Mvc;
-using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
-using MercadoPago.Client.Preference;
-using MercadoPago.Resource.Preference;
-using MercadoPago.Client.Payment;
-using MercadoPago.Resource.Payment;
-using MercadoPago.Client.MerchantOrder;
-using MercadoPago.Resource.MerchantOrder;
-using Services.Interfaces;
 using Domain.Dto;
-using Domain.Models;
-using Microsoft.Extensions.Logging;
+using Domain.Exceptions;
+using Microsoft.AspNetCore.Mvc;
+using Services.Exceptions;
+using Services.Interfaces;
 
 namespace WebApi.Controllers
 {
@@ -26,33 +16,76 @@ namespace WebApi.Controllers
         public PagoController(IServicioPago servicioPago, ILogger<PagoController> logger)
         {
             _servicioPago = servicioPago;
-            _logger=logger;
+            _logger = logger;
         }
 
-        //[HttpPost("preferencias")]
-        //public async Task<IActionResult> CrearPreferencia([FromBody] CrearPagoDto dto)
-        //{
-        //    var r = await _servicioPago.CrearPreferenciaAsync(dto);
-        //    return Ok(new { preferenceId = r.PreferenceId, externalReference = r.ExternalReference });
-        //}
+        [HttpPost("reserva-pendiente")]
+        public IActionResult CrearReservaPendiente([FromBody] CrearReservaDto dto)
+        {
+            try
+            {
+                CrearReservaPendientePagoResultadoDto resultado = _servicioPago.CrearReservaPendiente(dto);
+                return Ok(resultado);
+            }
+            catch (NoExisteException ex)
+            {
+                return NotFound(ex.Message);
+            }
+            catch (ExisteException ex)
+            {
+                return Conflict(ex.Message);
+            }
+            catch (DatoIncorrectoException ex)
+            {
+                return UnprocessableEntity(ex.Message);
+            }
+        }
 
-
-        //DEJA REL COMENTADO CUANDO ESTE E; FRONTEND
         [HttpPost("preferencias")]
         public async Task<IActionResult> CrearPreferencia([FromBody] CrearPagoDto dto)
         {
             try
             {
-                var r = await _servicioPago.CrearPreferenciaAsync(dto);
-                return Ok(r);
+                CrearPreferenciaResultado resultado = await _servicioPago.CrearPreferenciaAsync(dto);
+                return Ok(resultado);
+            }
+            catch (NoExisteException ex)
+            {
+                return NotFound(ex.Message);
+            }
+            catch (DatoIncorrectoException ex)
+            {
+                return UnprocessableEntity(ex.Message);
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Error creando preferencia MP");
+                _logger.LogError(ex, "Error creando preferencia de pago");
                 return Problem("No se pudo crear la preferencia de pago.");
             }
         }
 
+        [HttpPost("confirmar-retorno")]
+        public async Task<IActionResult> ConfirmarRetorno([FromBody] ConfirmarPagoRetornoDto dto)
+        {
+            try
+            {
+                ConfirmarPagoRetornoResultadoDto resultado = await _servicioPago.ConfirmarRetornoAsync(dto);
+                return Ok(resultado);
+            }
+            catch (NoExisteException ex)
+            {
+                return NotFound(ex.Message);
+            }
+            catch (DatoIncorrectoException ex)
+            {
+                return UnprocessableEntity(ex.Message);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error confirmando retorno de pago");
+                return Problem("No se pudo confirmar el retorno del pago.");
+            }
+        }
 
         [HttpGet("{preferenceId}")]
         public async Task<IActionResult> ObtenerPorPref(string preferenceId)
@@ -68,23 +101,20 @@ namespace WebApi.Controllers
             [FromQuery(Name = "id")] long? idV1,
             [FromQuery(Name = "topic")] string? topic)
         {
-
-
             _logger.LogInformation(
                 "Webhook MP recibido. type={type}, dataId={dataId}, topic={topic}, idV1={idV1}",
                 type, data_id, topic, idV1);
+
             try
             {
                 await _servicioPago.ProcesarWebhookAsync(type, data_id, idV1, topic);
-              
             }
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error procesando webhook MP");
-                // devolvé 200 igual para que MP no te bombardee con reintentos infinitos
             }
-            return Ok();
 
+            return Ok();
         }
     }
 }

@@ -1,8 +1,10 @@
 import { createSlice } from '@reduxjs/toolkit';
-import { updatePasswordThunk, solicitarCodigoThunk, recuperarPasswordThunk,updateDatosPersonalesThunk } from '../thunks/usuariosThunks';
+import { getPerfilUsuarioThunk, updatePasswordThunk, solicitarCodigoThunk, recuperarPasswordThunk,updateDatosPersonalesThunk } from '../thunks/usuariosThunks';
 
 const initialState = {
     error: null,
+    perfilActual: null,
+    loadingPerfil: false,
     successMessage: null,
     codeSentError: null,
     codeSentSuccessMessage: null,
@@ -44,6 +46,22 @@ const usuariosSlice = createSlice({
         },
     },
     extraReducers: (builder) => {
+        //Cases obtener perfil
+        builder
+            .addCase(getPerfilUsuarioThunk.pending, (state) => {
+                state.loadingPerfil = true;
+                state.error = null;
+            })
+            .addCase(getPerfilUsuarioThunk.fulfilled, (state, action) => {
+                state.loadingPerfil = false;
+                state.error = null;
+                state.perfilActual = action.payload;
+            })
+            .addCase(getPerfilUsuarioThunk.rejected, (state, action) => {
+                state.loadingPerfil = false;
+                state.error = action.payload;
+            });
+
         //Cases cambiar contraseña
         builder
             .addCase(updatePasswordThunk.fulfilled, (state, action) => {
@@ -82,9 +100,10 @@ const usuariosSlice = createSlice({
 
         //Cases modificar datos personales
         builder
-            .addCase(updateDatosPersonalesThunk.fulfilled, (state) => {
+            .addCase(updateDatosPersonalesThunk.fulfilled, (state, action) => {
                 state.error = null;
-                state.successMessage = "Datos modificados con exito"
+                state.perfilActual = action.payload;
+                state.successMessage = "Datos modificados con éxito"
             })
             .addCase(updateDatosPersonalesThunk.rejected, (state, action) => {
                 state.successMessage = null

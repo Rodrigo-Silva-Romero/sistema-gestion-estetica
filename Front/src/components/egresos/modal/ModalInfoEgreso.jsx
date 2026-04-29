@@ -4,7 +4,6 @@ import { ButtonModal } from '../../iu/buttons/ButtonModal';
 import './modalInfoEgreso.css';
 
 export const ModalInfoEgreso = ({ egreso, alCerrar }) => {
-    console.log("engreso obtenido", egreso)
     return (
         <div className="fondo_modal_egreso">
             <div className="contenido_modal_egreso">
@@ -33,7 +32,7 @@ export const ModalInfoEgreso = ({ egreso, alCerrar }) => {
                         </div>
 
                         <div className='group_info_modal_egreso_description'>
-                            <p className='title_description_egreso'>Descripcion:</p>
+                            <p className='title_description_egreso'>Descripción:</p>
                             <p className='info_modal_egreso'>{`${egreso.descripcion}`}</p>
                         </div>
                     </div>

@@ -27,7 +27,7 @@ const publicacionesSlice = createSlice({
             .addCase(createPublicacionThunk.fulfilled, (state, action) => {
                 state.error = null;
                 state.publicaciones.push(action.payload); // Se agrega directamente al estado
-                state.successMessage = 'Publicación creada con exito';
+                state.successMessage = 'Publicación creada con éxito';
             })
             .addCase(createPublicacionThunk.rejected, (state, action) => {
                 state.error = action.payload;

@@ -9,7 +9,7 @@ using System.Threading.Tasks;
 
 namespace Services.Interfaces
 {
-    public interface IServicioEgreso : IServicioAdd<EgresoDto>, IServicioRemove<EgresoDto>, IServicioUpdate<EgresoDto>, IServicioGetAll<EgresoDto>, IServicioGetById<EgresoDto>
+    public interface IServicioEgreso : IServicioAdd<EgresoDto>, IServicioRemove<EgresoDto>, IServicioGetAll<EgresoDto>, IServicioGetById<EgresoDto>
     {
 
         List<EgresoDto> FiltrarEgresos(EgresoFiltrosDto filtros);

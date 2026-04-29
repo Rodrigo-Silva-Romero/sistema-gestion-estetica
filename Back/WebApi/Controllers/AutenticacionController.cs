@@ -1,15 +1,9 @@
-﻿using Azure.Core;
 using Domain.Dto;
-using Domain.Models;
-using Google.Apis.Auth;
-using Microsoft.AspNetCore.Authentication;
-using Microsoft.AspNetCore.Authentication.Cookies;
+using Domain.Exceptions;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using Newtonsoft.Json.Linq;
 using Services.Exceptions;
 using Services.Interfaces;
-
 
 namespace WebApi.Controllers
 {
@@ -17,59 +11,12 @@ namespace WebApi.Controllers
     [ApiController]
     public class AutenticacionController : Controller
     {
-
         private readonly IServicioAutenticacion _servicioAutenticacion;
-        private readonly IServicioUsuario _servicioUsuario;
 
-
-        public AutenticacionController(IServicioAutenticacion servicioAutenticacion, IServicioUsuario servicioUsuario)
+        public AutenticacionController(IServicioAutenticacion servicioAutenticacion)
         {
             _servicioAutenticacion = servicioAutenticacion;
-            _servicioUsuario = servicioUsuario;
-
-
         }
-
-
-        //[AllowAnonymous]       CODIGO CON COOKIES
-        //[HttpPost("Login")]
-        //[ProducesResponseType(StatusCodes.Status200OK)]
-        //[ProducesResponseType(StatusCodes.Status401Unauthorized)]
-        //public IActionResult Login([FromBody] LoginDto loginDto)
-        //{
-        //    try
-        //    {
-
-
-        //        UsuarioDto usuario = _servicioAutenticacion.Login(loginDto.Email, loginDto.Password);
-
-
-        //        string tokenJwt = _servicioAutenticacion.GenerarTokenJwt(usuario.Email, usuario.Nombre, usuario.NombreTipoUsuario, usuario.Id);
-
-        //        Response.Cookies.Append("jwt", tokenJwt, new CookieOptions
-        //        {
-        //            HttpOnly = true,
-        //            Secure = true,
-        //            SameSite = SameSiteMode.None,
-        //            Expires = DateTimeOffset.UtcNow.AddHours(1),
-        //           
-        //        });
-
-
-
-        //        return Ok(new
-        //        {
-        //            idUsuario = usuario.Id,
-        //            rolUsuario = usuario.NombreTipoUsuario
-        //        });
-        //    }
-
-        //    catch (NoExisteException eee)
-        //    {
-        //        //Codigo Status 401 no autorizado
-        //        return Unauthorized(eee.Message);
-        //    }
-        //}
 
         [AllowAnonymous]
         [HttpPost("Login")]
@@ -79,66 +26,35 @@ namespace WebApi.Controllers
         {
             try
             {
-                // Validar usuario
-                UsuarioDto usuario = _servicioAutenticacion.Login(loginDto.Email, loginDto.Password);
+                UsuarioDto? usuario = _servicioAutenticacion.Login(loginDto.Email, loginDto.Password);
+                if (usuario == null ||
+                    string.IsNullOrWhiteSpace(usuario.Email) ||
+                    string.IsNullOrWhiteSpace(usuario.Nombre) ||
+                    string.IsNullOrWhiteSpace(usuario.NombreTipoUsuario))
+                {
+                    return Unauthorized("No se pudo generar la sesión.");
+                }
 
-                // Generar token JWT
                 string tokenJwt = _servicioAutenticacion.GenerarTokenJwt(
                     usuario.Email,
                     usuario.Nombre,
                     usuario.NombreTipoUsuario,
-                    usuario.Id
-                );
+                    usuario.Id);
 
-                // Retornamos el JWT en el body, no en cookie
                 return Ok(new
                 {
-                    token = tokenJwt, // 👈 JWT para que el front lo guarde
+                    token = tokenJwt,
                     idUsuario = usuario.Id,
-                    rolUsuario = usuario.NombreTipoUsuario
+                    rolUsuario = usuario.NombreTipoUsuario,
+                    isDemo = false
                 });
             }
-            catch (NoExisteException eee)
+            catch (NoExisteException ex)
             {
-                return Unauthorized(eee.Message);
+                return Unauthorized(ex.Message);
             }
         }
 
-        //LOGIN GOOGLE COOKIES
-
-        //[AllowAnonymous]
-        //[HttpPost("GoogleLogin")]
-        //[ProducesResponseType(StatusCodes.Status200OK)]
-        //[ProducesResponseType(StatusCodes.Status401Unauthorized)]
-        //public async Task<IActionResult> GoogleLogin([FromBody] GoogleLoginDto dto)
-        //{
-        //    try
-        //    {
-        //        var (usuario, tokenJwt) = await _servicioAutenticacion.GoogleLoginAsync(dto.IdToken);
-
-        //        Response.Cookies.Append("jwt", tokenJwt, new CookieOptions
-        //        {
-        //            HttpOnly = true,
-        //            Secure = true,
-        //            SameSite = SameSiteMode.None,
-        //            Expires = DateTimeOffset.UtcNow.AddHours(1)
-        //        });
-
-        //        return Ok(new
-        //        {
-        //            idUsuario = usuario.Id,
-        //            rolUsuario = usuario.NombreTipoUsuario,
-        //        });
-        //    }
-        //    catch (NoExisteException ex)
-        //    {
-        //        return Unauthorized(ex.Message);
-        //    }
-        //    catch (Exception ex)
-        //    {
-        //        return StatusCode(500, $"Error interno: {ex.Message}");
-        //    }
-        //}
         [AllowAnonymous]
         [HttpPost("GoogleLogin")]
         [ProducesResponseType(StatusCodes.Status200OK)]
@@ -148,33 +64,62 @@ namespace WebApi.Controllers
             try
             {
                 var (usuario, tokenJwt) = await _servicioAutenticacion.GoogleLoginAsync(dto.IdToken);
-
+                if (string.IsNullOrWhiteSpace(usuario.NombreTipoUsuario))
+                {
+                    return Unauthorized("No se pudo generar la sesión.");
+                }
 
                 return Ok(new
                 {
                     idUsuario = usuario.Id,
                     rolUsuario = usuario.NombreTipoUsuario,
-                    token = tokenJwt
+                    token = tokenJwt,
+                    isDemo = false
                 });
             }
             catch (NoExisteException ex)
             {
                 return Unauthorized(ex.Message);
             }
+            catch (DatoIncorrectoException ex)
+            {
+                return UnprocessableEntity(ex.Message);
+            }
             catch (Exception ex)
             {
                 return StatusCode(500, $"Error interno: {ex.Message}");
             }
         }
+
+        [AllowAnonymous]
+        [HttpPost("GoogleDemoLogin")]
+        [ProducesResponseType(StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status422UnprocessableEntity)]
+        public async Task<IActionResult> GoogleDemoLogin()
+        {
+            try
+            {
+                var (usuario, tokenJwt) = await _servicioAutenticacion.GoogleDemoLoginAsync();
+                return Ok(new
+                {
+                    idUsuario = usuario.Id,
+                    rolUsuario = usuario.NombreTipoUsuario,
+                    token = tokenJwt,
+                    isDemo = true
+                });
+            }
+            catch (DatoIncorrectoException ex)
+            {
+                return UnprocessableEntity(ex.Message);
+            }
+        }
+
         [AllowAnonymous]
         [HttpPost("Logout")]
         [ProducesResponseType(StatusCodes.Status200OK)]
         public IActionResult Logout()
         {
-             
-          
             return Ok("Sesión cerrada correctamente.");
         }
-
     }
 }

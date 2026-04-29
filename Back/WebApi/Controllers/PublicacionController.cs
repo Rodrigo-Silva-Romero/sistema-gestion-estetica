@@ -38,7 +38,7 @@ namespace WebApi.Controllers
 
                 PublicacionDto publicacion = await _servicioPublicacion.CrearPublicacionAsync(dto, rutaWeb, rutaFisica);
 
-                publicacion.ImagenUrl= Url(publicacion.ImagenUrl);
+                publicacion.ImagenUrl = BuildPublicacionUrl(publicacion.ImagenUrl);
 
                 return Ok(publicacion);
             }
@@ -57,7 +57,7 @@ namespace WebApi.Controllers
 
             foreach (PublicacionDto p in publicaciones)
             {
-                p.ImagenUrl = Url(p.ImagenUrl);
+                p.ImagenUrl = BuildPublicacionUrl(p.ImagenUrl);
             }
 
             return Ok(publicaciones);
@@ -90,7 +90,7 @@ namespace WebApi.Controllers
 
                 foreach (PublicacionDto p in pubicaciones)
                 {
-                    p.ImagenUrl = Url(p.ImagenUrl);
+                    p.ImagenUrl = BuildPublicacionUrl(p.ImagenUrl);
                 }
 
                 return Ok(new
@@ -99,7 +99,7 @@ namespace WebApi.Controllers
                     totalItems = total
                 });
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 return StatusCode(500, "Error interno del servidor");
             }
@@ -115,12 +115,12 @@ namespace WebApi.Controllers
 
                 foreach (PublicacionDto p in publicaciones)
                 {
-                    p.ImagenUrl = Url(p.ImagenUrl);
+                    p.ImagenUrl = BuildPublicacionUrl(p.ImagenUrl);
                 }
 
                 return Ok(publicaciones);
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 return StatusCode(500, "Error interno del servidor");
             }
@@ -139,7 +139,7 @@ namespace WebApi.Controllers
 
                 foreach (PublicacionDto p in publicacionDto)
                 {
-                    p.ImagenUrl = Url(p.ImagenUrl);
+                    p.ImagenUrl = BuildPublicacionUrl(p.ImagenUrl);
                 }
                 
                 return Ok(publicacionDto);
@@ -150,7 +150,7 @@ namespace WebApi.Controllers
             }
 
         }
-        private string Url(string url)
+        private string BuildPublicacionUrl(string url)
         {
             if (string.IsNullOrWhiteSpace(url)) return url;
 

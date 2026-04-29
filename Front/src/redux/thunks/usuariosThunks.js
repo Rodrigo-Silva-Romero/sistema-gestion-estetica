@@ -1,8 +1,29 @@
 import { createAsyncThunk } from '@reduxjs/toolkit';
-import { updatePassword, solicitarCodigo, recuperarPassword, updateDatosPersonales } from '../../services/usuariosService';
+import { getUsuarioPorId, updatePassword, solicitarCodigo, recuperarPassword, updateDatosPersonales } from '../../services/usuariosService';
 import { obtenerToken } from '../../utils/storage/authStorage';
 import { logoutThunk } from '../thunks/authThunks';
 
+
+export const getPerfilUsuarioThunk = createAsyncThunk(
+  'usuarios/getPerfilUsuario',
+  async (idUsuario, thunkAPI) => {
+    try {
+      const token = obtenerToken();
+      const response = await getUsuarioPorId(idUsuario, token);
+      return response;
+
+    } catch (error) {
+
+      if (error.status === 401) {
+        thunkAPI.dispatch(logoutThunk());
+        return;
+      }
+
+      return thunkAPI.rejectWithValue(error.message);
+
+    }
+  }
+);
 
 
 export const updatePasswordThunk = createAsyncThunk(

@@ -9,7 +9,7 @@ using System.Threading.Tasks;
 
 namespace Services.Interfaces
 {
-    public interface IServicioUsuario:IServicioAdd<UsuarioDto>,IServicioRemove<UsuarioDto>,IServicioUpdate<UsuarioDto>, IServicioGetById<UsuarioDto>
+    public interface IServicioUsuario:IServicioAdd<UsuarioDto>,IServicioRemove<UsuarioDto>, IServicioGetById<UsuarioDto>
     {
         public List<ClienteDto> ObtenerTodos();
 
@@ -19,7 +19,7 @@ namespace Services.Interfaces
 
         public (List<ClienteDto> clientes, int total) ObtenerClientesPaginados(int page, int pageSize);
 
-        public UsuarioDto ObtenerPorEmail(string email);
+        public UsuarioDto? ObtenerPorEmail(string email);
 
         void CambiarPassword(string email, string nuevaPassword);
         Task EnviarCodigoRecuperacionAsync(string email);

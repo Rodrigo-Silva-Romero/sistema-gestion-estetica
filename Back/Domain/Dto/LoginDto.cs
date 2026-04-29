@@ -11,6 +11,12 @@ namespace Domain.Dto
         public string Email { get; set; }
         public string Password { get; set; }
 
+        public LoginDto()
+        {
+            Email = string.Empty;
+            Password = string.Empty;
+        }
+
         public LoginDto(String email, String password)
         {
             Email = email;

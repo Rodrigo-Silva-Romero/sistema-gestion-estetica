@@ -5,19 +5,18 @@ import { solicitarPagoMercadoPagoThunk } from '../thunks/pagoThunks';
 const initialState = {
     urlMercadoPago:null,
     error: null,
-    successMessage: null,
 };
 
 const pagoSlice = createSlice({
     name: 'pago',
     initialState,
     reducers: {
-        clearSuccessMessage: (state) => {
-            state.successMessage = null;
-        },
-
         setError: (state, action) => {
             state.error = action.payload;
+        },
+        resetPagoState: (state) => {
+            state.urlMercadoPago = null;
+            state.error = null;
         },
     },
     extraReducers: (builder) => {
@@ -26,9 +25,7 @@ const pagoSlice = createSlice({
             .addCase(solicitarPagoMercadoPagoThunk.fulfilled, (state, action) => {
                 state.error = null;
                 const datosDevueltos = action.payload;
-                console.log("objeto de vuelto por mercado pago", datosDevueltos)
-                state.urlMercadoPago = datosDevueltos.initPoint;
-                console.log("se actualizo el estado de la url", state.urlMercadoPago)
+                state.urlMercadoPago = datosDevueltos.initPoint || datosDevueltos.sandboxInitPoint;
             })
             .addCase(solicitarPagoMercadoPagoThunk.rejected, (state, action) => {
                 state.error = action.payload;
@@ -36,5 +33,5 @@ const pagoSlice = createSlice({
     },
 });
 
-export const { clearSuccessMessage, setError} = pagoSlice.actions;
+export const { setError, resetPagoState } = pagoSlice.actions;
 export default pagoSlice.reducer;

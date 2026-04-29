@@ -1,59 +1,69 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
 using MailKit.Net.Smtp;
-using MimeKit;
 using Microsoft.Extensions.Configuration;
-using System.Threading.Tasks;
+using Microsoft.Extensions.Logging;
+using MimeKit;
 using Services.Interfaces;
-using System.Net.Security;
-using System.Security.Cryptography.X509Certificates;
 
 namespace Services.Services
 {
     public class ServicioEmail : IServicioEmail
     {
         private readonly IConfiguration _config;
+        private readonly ILogger<ServicioEmail> _logger;
 
-        public ServicioEmail(IConfiguration config)
+        public ServicioEmail(IConfiguration config, ILogger<ServicioEmail> logger)
         {
             _config = config;
+            _logger = logger;
         }
 
         public async Task EnviarEmailAsync(string destinatario, string asunto, string mensajeHtml)
         {
-            MimeMessage email = new MimeMessage();
-            email.From.Add(MailboxAddress.Parse(_config["EmailSettings:Remitente"]));
+            if (!_config.GetValue<bool>("Features:EnableEmailSending"))
+            {
+                _logger.LogInformation("Email omitido en modo local/demo. Destinatario: {Destinatario}, asunto: {Asunto}", destinatario, asunto);
+                return;
+            }
+
+            string remitente = _config["EmailSettings:Remitente"] ?? string.Empty;
+            string servidor = _config["EmailSettings:Servidor"] ?? string.Empty;
+            string usuario = _config["EmailSettings:Usuario"] ?? string.Empty;
+            string password = _config["EmailSettings:Password"] ?? string.Empty;
+            string puertoConfigurado = _config["EmailSettings:Puerto"] ?? "587";
+
+            if (string.IsNullOrWhiteSpace(remitente) ||
+                string.IsNullOrWhiteSpace(servidor) ||
+                string.IsNullOrWhiteSpace(usuario) ||
+                string.IsNullOrWhiteSpace(password) ||
+                !int.TryParse(puertoConfigurado, out int puerto))
+            {
+                _logger.LogWarning("Email habilitado pero la configuración SMTP está incompleta. No se envió el correo.");
+                return;
+            }
+
+            var email = new MimeMessage();
+            email.From.Add(MailboxAddress.Parse(remitente));
             email.To.Add(MailboxAddress.Parse(destinatario));
             email.Subject = asunto;
+            email.Body = new BodyBuilder { HtmlBody = mensajeHtml }.ToMessageBody();
 
-            BodyBuilder builder = new BodyBuilder { HtmlBody = mensajeHtml };
-            email.Body = builder.ToMessageBody();
-
-            using SmtpClient smtp = new SmtpClient();
-
-            smtp.ServerCertificateValidationCallback = (s, c, h, e) => true;
-
-            await smtp.ConnectAsync(_config["EmailSettings:Servidor"], int.Parse(_config["EmailSettings:Puerto"]), false);
-            await smtp.AuthenticateAsync(_config["EmailSettings:Usuario"], _config["EmailSettings:Password"]);
+            using var smtp = new SmtpClient();
+            await smtp.ConnectAsync(servidor, puerto, MailKit.Security.SecureSocketOptions.StartTls);
+            await smtp.AuthenticateAsync(usuario, password);
             await smtp.SendAsync(email);
             await smtp.DisconnectAsync(true);
         }
 
-
-        public async Task EnviarRecordatorioReserva(string emailDestino, DateTime fechaReserva, string nombreCliente)
+        public Task EnviarRecordatorioReserva(string emailDestino, DateTime fechaReserva, string nombreCliente)
         {
             if (string.IsNullOrWhiteSpace(emailDestino))
-                return;
+            {
+                return Task.CompletedTask;
+            }
 
             string asunto = "Recordatorio de tu cita";
             string cuerpo = $"Hola {nombreCliente}, te recordamos que tenés una reserva el {fechaReserva:dd/MM/yyyy} a las {fechaReserva:HH:mm}.";
-
-            await EnviarEmailAsync(emailDestino, asunto, cuerpo);
+            return EnviarEmailAsync(emailDestino, asunto, cuerpo);
         }
-
     }
 }
-

@@ -1,0 +1,30 @@
+.perfil_actual {
+    width: min(100%, 56rem);
+    margin: 0 auto 2.4rem;
+    padding: 1.6rem 2rem;
+    border: 1px solid rgba(0, 0, 0, 0.12);
+    border-radius: 0.8rem;
+    background-color: #ffffff;
+}
+
+.perfil_actual_label {
+    margin-bottom: 0.8rem;
+    font-family: 'Inter Regular', sans-serif;
+    font-size: 1.3rem;
+    color: rgba(0, 0, 0, 0.58);
+}
+
+.perfil_actual_nombre {
+    margin-bottom: 0.5rem;
+    font-family: 'Inter Bold', sans-serif;
+    font-size: 2rem;
+    color: rgba(0, 0, 0, 0.86);
+}
+
+.perfil_actual_dato {
+    margin-bottom: 0.4rem;
+    font-family: 'Inter Regular', sans-serif;
+    font-size: 1.4rem;
+    color: rgba(0, 0, 0, 0.68);
+    overflow-wrap: anywhere;
+}

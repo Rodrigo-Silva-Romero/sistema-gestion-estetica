@@ -14,6 +14,7 @@ import { InfoBox } from '../../../components/iu/shared/InfoBox';
 import { Modal } from '../../../components/iu/messages/Modal';
 import { useAuth } from '../../../hooks/useAuth'
 import { useConfiguracionDePago } from '../../../hooks/useConfiguracionDePago'
+import { ButtonRedirect } from '../../../components/iu/buttons/ButtonRedirect';
 
 export const FormularioReserva = () => {
   const [clientaRegistrada, setClientaRegistrada] = useState(false);
@@ -28,7 +29,10 @@ export const FormularioReserva = () => {
   const rol = usuario?.rolUsuario || "Publico";
   const idUsuarioAut = usuario?.idUsuario || null;
   const estado = formaDePago;
-  const cliente = rol === "Administrador" ? (clientes[0] || null) : clienteSeleccionado;
+  const requierePago = estado === 0 && (rol === "Cliente" || rol === "Publico");
+  const cliente = rol === "Administrador"
+    ? (clientaRegistrada && clientes.length > 0 ? clientes[0] : null)
+    : clienteSeleccionado;
 
   //limpia los datos del cliente Cuando el componente se desmonta
   useEffect(() => {
@@ -57,29 +61,33 @@ export const FormularioReserva = () => {
   const activarBusquedaClienta = (e) => {
     const estadoDeActivacion = e.target.checked;
     setClientaRegistrada(estadoDeActivacion);
+    limpiarClientes();
   }
 
-  const handleAgendarReserva = (datosCliente) => {
-    console.log("entro a handleAgendarReserva", estado)
-
-    if (estado === 1 && rol === "Cliente" || rol === "Publico") {
+  const handleAgendarReserva = async (datosCliente) => {
+    if (requierePago) {
+      const solicitudCreada = await crearReserva(datosCliente, id, {
+        guardarParaPago: true,
+        servicio: servicioSeleccionado,
+      });
+      if (!solicitudCreada) {
+        return;
+      }
 
       if (rol === "Cliente") {
-
-        navigate(`/cliente/confirmar-reserva/${id}`);
+        navigate(`/cliente/confirmar-reserva/${solicitudCreada.solicitudId}`);
       }
       else {
-
-        navigate(`/confirmar-reserva/${id}`);
+        navigate(`/confirmar-reserva/${solicitudCreada.solicitudId}`);
       }
+
+      return;
     }
-    else {
-      console.log("entro al else no redirect, crea la reserva: ",rol)
-      crearReserva(datosCliente, id);//se pasan los datos del cliente y el id del servicio
-    }
+
+    crearReserva(datosCliente, id);
   }
 
-  const obtenerDatosDelCliente = (e) => {
+  const obtenerDatosDelCliente = async (e) => {
     e.preventDefault();
 
     const form = e.target;
@@ -92,8 +100,22 @@ export const FormularioReserva = () => {
       celular: form.celular.value,
     }
 
-    handleAgendarReserva(datosCliente);
+    await handleAgendarReserva(datosCliente);
 
+  }
+
+  const volverASeleccionFechaHora = () => {
+    if (rol === "Administrador") {
+      navigate(`/admin/fecha-hora/crear/${id}`);
+      return;
+    }
+
+    if (rol === "Cliente") {
+      navigate(`/cliente/fecha-hora/crear/${id}`);
+      return;
+    }
+
+    navigate(`/fecha-hora/crear/${id}`);
   }
 
   const handleHorarioOcupado = () => {
@@ -150,7 +172,7 @@ export const FormularioReserva = () => {
             <InfoServicio servicio={servicioSeleccionado} />
           </div>
 
-          {estado === 1 && (
+          {requierePago && (
             <div className="formulario_reserva__mensaje_pago">
               <InfoBox>
                 <p>Para confirmar tu reserva es necesario abonar el 30%
@@ -163,6 +185,10 @@ export const FormularioReserva = () => {
 
         </div>
 
+      </div>
+
+      <div className="formulario_reserva__acciones">
+        <ButtonRedirect textBtn={"Volver"} actionRedirect={volverASeleccionFechaHora} btn_variant={"btn_secondary"} width_btn={"btn_small"} />
       </div>
 
       {horarioOcupadoError && <Modal mensaje={horarioOcupadoError} alCerrar={handleHorarioOcupado} />}
