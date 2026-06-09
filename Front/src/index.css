@@ -2,6 +2,7 @@
 /*Ajuste escalable base (62.5%) para usar rem como 10px*/
 html {
   font-size: 62.5%;
+  min-height: 100%;
 }
 
 /*
@@ -85,10 +86,17 @@ html {
 }
 
 body {
+  min-height: 100vh;
   background-color: #FFFCF2;
   color: var(--color-texto);
   font-family: 'Inter Regular', sans-serif;
   line-height: 1.5;
+}
+
+#root {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
 }
 
 /* 
@@ -164,6 +172,11 @@ p {
   padding-left: 2.4rem;
   padding-right: 2.4rem;
   width: 100%;
+}
+
+main.container {
+  flex: 1 0 auto;
+  padding-bottom: 12rem;
 }
 
 
